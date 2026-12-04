@@ -1,0 +1,3512 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CONTROLLO E BILANCIO UNION</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f7ff;
+    --surface: rgba(255, 255, 255, 0.88);
+    --surface-2: rgba(255, 255, 255, 0.94);
+    --border: rgba(99, 102, 241, 0.2);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-2: #6366f1;
+    --accent-3: #d946ef;
+    --green: #059669;
+    --green-bg: rgba(16, 185, 129, 0.14);
+    --red: #dc2626;
+    --red-bg: rgba(239, 68, 68, 0.13);
+    --amber: #d97706;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --purple: #7c3aed;
+    --purple-bg: rgba(124, 58, 237, 0.13);
+    --blue-bg: rgba(14, 165, 233, 0.14);
+    --shadow-cosmic: 0 12px 32px rgba(79, 70, 229, 0.09), 0 2px 8px rgba(14, 165, 233, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.24) 0%, transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(192, 132, 252, 0.25) 0%, transparent 42%),
+      radial-gradient(circle at 50% 65%, rgba(129, 140, 248, 0.14) 0%, transparent 55%),
+      linear-gradient(180deg, #eef4ff 0%, #f8faff 48%, #f1f5ff 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 56px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Cosmic Ambient Layer */
+  .cosmic-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .nebula-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(55px);
+    opacity: 0.65;
+    animation: floatOrb 18s ease-in-out infinite alternate;
+  }
+  .nebula-1 {
+    width: 420px; height: 420px;
+    top: -110px; right: -80px;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.35), rgba(56, 189, 248, 0.15));
+  }
+  .nebula-2 {
+    width: 360px; height: 360px;
+    bottom: 5%; left: -90px;
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.12));
+    animation-delay: -6s;
+  }
+  .orbit-ring {
+    position: absolute;
+    border: 1.5px dashed rgba(99, 102, 241, 0.22);
+    border-radius: 50%;
+    animation: spinSlow 60s linear infinite;
+  }
+  .orbit-1 { width: 540px; height: 540px; top: -180px; right: -140px; }
+  .orbit-2 { width: 380px; height: 380px; top: -100px; right: -60px; border-style: solid; border-color: rgba(14, 165, 233, 0.16); animation-direction: reverse; animation-duration: 42s; }
+  .star-dot {
+    position: absolute;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+    animation: twinkle 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes floatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-24px, 28px) scale(1.07); }
+  }
+  @keyframes spinSlow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes twinkle {
+    0% { opacity: 0.25; transform: scale(0.85); }
+    100% { opacity: 0.9; transform: scale(1.25); }
+  }
+
+  header, .container, .view-shell { position: relative; z-index: 2; }
+
+  header {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+    box-shadow: 0 4px 24px rgba(79, 70, 229, 0.08);
+    padding: 13px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .planet-logo {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 10px rgba(99, 102, 241, 0.35));
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    background: linear-gradient(95deg, #0284c7 0%, #4f46e5 52%, #c026d3 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header .subtitle {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+  .header-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .container { max-width: 1460px; margin: 0 auto; padding: 18px 16px; }
+
+  /* LOGIN SCREEN */
+  .login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    z-index: 10;
+  }
+  .login-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    border-radius: 24px;
+    max-width: 430px;
+    width: 100%;
+    padding: 30px 28px;
+    box-shadow: 0 24px 60px rgba(79, 70, 229, 0.16), 0 4px 16px rgba(14, 165, 233, 0.1);
+    text-align: center;
+  }
+  .login-card h2 {
+    margin: 12px 0 4px;
+    font-size: 1.32rem;
+    font-weight: 800;
+    background: linear-gradient(95deg, #0284c7 0%, #4f46e5 55%, #c026d3 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .login-card .login-sub {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .form-group {
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    margin-bottom: 5px;
+  }
+  .form-group input {
+    width: 100%;
+    background: #f8faff;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    color: #0f172a;
+    padding: 11px 13px;
+    border-radius: 11px;
+    font-size: 0.94rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form-group input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+  }
+  .login-hint {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(238, 242, 255, 0.85);
+    border: 1px dashed rgba(99, 102, 241, 0.3);
+    font-size: 0.77rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* HUB / COSA VUOI FARE? */
+  .hub-hero {
+    text-align: center;
+    margin-bottom: 22px;
+    padding: 18px 16px 8px;
+  }
+  .hub-hero h2 {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .hub-hero p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .choice-card {
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(99, 102, 241, 0.24);
+    border-radius: 22px;
+    padding: 26px 24px;
+    box-shadow: var(--shadow-cosmic);
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .choice-card:hover {
+    transform: translateY(-4px);
+    border-color: #38bdf8;
+    box-shadow: 0 18px 40px rgba(79, 70, 229, 0.16);
+  }
+  .choice-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    margin-bottom: 14px;
+  }
+  .choice-card h3 {
+    margin: 0 0 8px;
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .choice-card p {
+    margin: 0 0 18px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .wizard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 15px;
+    margin-bottom: 18px;
+  }
+  .step-card {
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-cosmic);
+    transition: border-color 0.2s, transform 0.2s, opacity 0.2s;
+  }
+  .step-card.active-step {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22), var(--shadow-cosmic);
+  }
+  .step-card.done-step {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: linear-gradient(145deg, rgba(255,255,255,0.94), rgba(236, 253, 245, 0.88));
+  }
+  .step-card.locked { opacity: 0.58; pointer-events: none; }
+  .step-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--accent);
+    margin-bottom: 9px;
+  }
+  .step-card.done-step .step-badge { background: var(--green-bg); color: var(--green); }
+  .step-card h2 { margin: 0 0 6px; font-size: 1.03rem; color: #0f172a; }
+  .step-card p { margin: 0 0 14px; font-size: 0.84rem; color: var(--text-muted); line-height: 1.45; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: linear-gradient(135deg, #0284c7, #4f46e5, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 10px 16px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { box-shadow: 0 8px 20px rgba(79, 70, 229, 0.36); }
+  .btn:active { transform: scale(0.98); }
+  .btn-green { background: linear-gradient(135deg, #059669, #0d9488); box-shadow: 0 6px 16px rgba(5, 150, 105, 0.26); }
+  .btn-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25); }
+  .btn-danger { background: rgba(254, 226, 226, 0.85); border: 1px solid rgba(220, 38, 38, 0.3); color: var(--red); box-shadow: none; }
+  .btn-danger:hover { background: #fee2e2; box-shadow: none; }
+  .btn-outline { background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(99, 102, 241, 0.25); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); color: var(--text); }
+
+  .mem-bar {
+    background: var(--surface-2);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.82rem;
+    box-shadow: var(--shadow-cosmic);
+  }
+  .mem-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: var(--text-muted);
+  }
+  .pill.ok { color: var(--green); border-color: rgba(16, 185, 129, 0.35); background: var(--green-bg); }
+  .pill.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.35); background: var(--amber-bg); }
+  .pill.info { color: var(--accent-2); border-color: rgba(99, 102, 241, 0.35); background: rgba(99, 102, 241, 0.12); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-cosmic);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+  }
+  .kpi-card.green::before { background: linear-gradient(90deg, #10b981, #14b8a6); }
+  .kpi-card.red::before { background: linear-gradient(90deg, #f43f5e, #ef4444); }
+  .kpi-card.amber::before { background: linear-gradient(90deg, #f59e0b, #f97316); }
+  .kpi-card.purple::before { background: linear-gradient(90deg, #8b5cf6, #d946ef); }
+  .kpi-card .lbl { font-size: 0.71rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 5px; }
+  .kpi-card .val { font-size: 1.24rem; font-weight: 800; color: #0f172a; }
+  .kpi-card .delta { font-size: 0.74rem; margin-top: 4px; color: var(--text-muted); font-weight: 500; }
+  .kpi-card.green .val { color: var(--green); }
+  .kpi-card.red .val { color: var(--red); }
+  .kpi-card.amber .val { color: var(--amber); }
+  .kpi-card.purple .val { color: var(--purple); }
+  .kpi-card.blue .val { color: var(--accent); }
+
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-btn {
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.05);
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.26);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-cosmic);
+  }
+  .card h3 { margin: 0 0 11px; font-size: 0.98rem; font-weight: 700; color: #1e3a8a; }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 9px;
+    margin-bottom: 13px;
+  }
+  .filters input, .filters select {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    border: 1px solid rgba(99, 102, 241, 0.18);
+    background: #ffffff;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; min-width: 700px; }
+  th, td { padding: 9px 11px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; color: #0f172a; }
+  th {
+    background: linear-gradient(90deg, #eef2ff, #e0f2fe);
+    color: #1e3a8a;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    white-space: nowrap;
+  }
+  tr.col-filter-row th {
+    background: #f8faff;
+    padding: 5px 6px;
+    top: 34px;
+    z-index: 2;
+    border-bottom: 2px solid rgba(99, 102, 241, 0.25);
+  }
+  .col-flt {
+    width: 100%;
+    min-width: 78px;
+    padding: 4px 6px;
+    font-size: 0.74rem;
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    border-radius: 6px;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 500;
+  }
+  .col-flt:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.18);
+  }
+  .table-wrap-tall {
+    max-height: 74vh;
+    overflow: auto;
+  }
+  tr:nth-child(even) td { background: #fafbff; }
+  tr:hover td { background: rgba(56, 189, 248, 0.08); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .center { text-align: center; }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-purple { background: var(--purple-bg); color: var(--purple); }
+  .b-blue { background: var(--blue-bg); color: var(--accent); }
+  .b-gray { background: #f1f5f9; color: #475569; }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .hidden { display: none !important; }
+  .diff-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .diff-item {
+    background: rgba(248, 250, 255, 0.92);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .diff-item .d-title { font-size: 0.76rem; font-weight: 700; color: var(--accent-2); margin-bottom: 4px; }
+  .diff-item .d-num { font-size: 1.15rem; font-weight: 800; }
+
+  /* Modal dialog */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #ffffff;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 20px;
+    max-width: 450px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(79, 70, 229, 0.25);
+  }
+  .modal-card h3 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    color: #1e3a8a;
+  }
+  .modal-card p {
+    margin: 0 0 14px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .modal-card label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-2);
+    margin-bottom: 6px;
+  }
+  .modal-card input {
+    width: 100%;
+    background: #f8faff;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    color: #0f172a;
+    padding: 11px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* Privacy mode: oscura tutti gli importi € nei totali superiori */
+  body.hide-top-eur .kpi-card.eur-kpi .val,
+  body.hide-top-eur .kpi-card.eur-kpi .delta {
+    filter: blur(8px);
+    user-select: none;
+    transition: filter 0.2s ease;
+  }
+  .kpi-privacy-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .btn-privacy {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    color: #1e3a8a;
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.08);
+  }
+  .btn-privacy.active {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    border-color: transparent;
+  }
+</style>
+</head>
+<body>
+
+<div class="cosmic-backdrop" aria-hidden="true">
+  <div class="nebula-orb nebula-1"></div>
+  <div class="nebula-orb nebula-2"></div>
+  <div class="orbit-ring orbit-1"></div>
+  <div class="orbit-ring orbit-2"></div>
+  <div class="star-dot" style="width:6px;height:6px;top:14%;left:18%"></div>
+  <div class="star-dot" style="width:5px;height:5px;top:24%;right:22%;animation-delay:1s"></div>
+  <div class="star-dot" style="width:7px;height:7px;top:52%;left:8%;animation-delay:2s"></div>
+  <div class="star-dot" style="width:5px;height:5px;bottom:18%;right:14%;animation-delay:0.5s"></div>
+  <div class="star-dot" style="width:4px;height:4px;top:38%;left:48%;animation-delay:1.5s"></div>
+</div>
+
+<!-- ==================== VIEW 0: LOGIN ==================== -->
+<div id="loginScreen" class="login-wrapper">
+  <div class="login-card">
+    <svg style="width:62px;height:62px;filter:drop-shadow(0 6px 14px rgba(99,102,241,0.35))" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="planetGradLogin" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="55%" stop-color="#6366f1"/>
+          <stop offset="100%" stop-color="#d946ef"/>
+        </linearGradient>
+        <linearGradient id="ringGradLogin" x1="4" y1="32" x2="60" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0ea5e9"/>
+          <stop offset="50%" stop-color="#a855f7"/>
+          <stop offset="100%" stop-color="#f43f5e"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="18" fill="url(#planetGradLogin)"/>
+      <ellipse cx="32" cy="32" rx="28" ry="9.5" transform="rotate(-22 32 32)" stroke="url(#ringGradLogin)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="51" cy="18" r="3.2" fill="#38bdf8"/>
+      <circle cx="14" cy="46" r="2.4" fill="#d946ef"/>
+    </svg>
+    <h2>CONTROLLO E BILANCIO UNION</h2>
+    <div class="login-sub">Accesso Riservato • GEOMAD Evolution SRL</div>
+    <form onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="loginUser">Utente</label>
+        <input type="text" id="loginUser" placeholder="Inserisci username" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" placeholder="Inserisci password" autocomplete="current-password" required>
+      </div>
+      <div id="loginError" style="color:var(--red);font-size:0.8rem;font-weight:600;margin-bottom:10px;display:none"></div>
+      <button type="submit" class="btn" style="width:100%;padding:12px">🔐 Accedi al Portale</button>
+    </form>
+    <div class="login-hint">
+      Credenziali predefinite: <strong>geomad</strong> / <strong>union2026</strong><br>
+      <a href="#" onclick="openChangeCredsModal();return false;" style="color:var(--accent-2);font-weight:600;text-decoration:none">⚙️ Personalizza Utente e Password</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP SHELL (DOPO LOGIN) ==================== -->
+<div id="appShell" class="view-shell hidden">
+  <header>
+    <div class="brand-wrap" onclick="goHomeHub()" title="Torna alla schermata iniziale">
+      <svg class="planet-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="planetGrad" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="55%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#d946ef"/>
+          </linearGradient>
+          <linearGradient id="ringGrad" x1="4" y1="32" x2="60" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0ea5e9"/>
+            <stop offset="50%" stop-color="#a855f7"/>
+            <stop offset="100%" stop-color="#f43f5e"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="18" fill="url(#planetGrad)"/>
+        <ellipse cx="32" cy="32" rx="28" ry="9.5" transform="rotate(-22 32 32)" stroke="url(#ringGrad)" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="51" cy="18" r="3.2" fill="#38bdf8"/>
+        <circle cx="14" cy="46" r="2.4" fill="#d946ef"/>
+      </svg>
+      <div>
+        <h1>CONTROLLO E BILANCIO UNION</h1>
+        <div class="subtitle" id="headerSubtitle">Menu Principale • Seleziona area operativa</div>
+      </div>
+    </div>
+    <div class="header-btns">
+      <button type="button" id="btnPrivacyHeader" class="btn-privacy" onclick="toggleTopEurPrivacy()">🙈 Oscura Totali €</button>
+      <button type="button" class="btn btn-outline" onclick="goHomeHub()">🏠 Menu Principale</button>
+      <button type="button" id="btnNavEstrazione" class="btn btn-outline hidden" onclick="openEstrazionePage()">📋 Estrazione Totale</button>
+      <button type="button" id="btnNavAnalisi" class="btn btn-outline hidden" onclick="openAnalisiPage()">📊 Analisi &amp; Dati</button>
+      <button type="button" id="btnExport" class="btn btn-green hidden" onclick="exportExcel()">📥 Scarica Excel</button>
+      <button type="button" class="btn btn-danger" onclick="logoutUser()">🚪 Esci</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Barra stato memoria locale -->
+    <div class="mem-bar" id="memoryBar">
+      <div class="mem-pills" id="memPills">
+        <span class="pill">Memoria locale vuota</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:0.76rem;color:var(--text-muted)" id="lastSavedLabel"></span>
+        <button type="button" class="btn btn-outline" style="padding:6px 11px;font-size:0.76rem" onclick="openChangeCredsModal()">🔑 Credenziali</button>
+        <button type="button" class="btn btn-danger" style="padding:6px 11px;font-size:0.76rem" onclick="resetMemory()">🗑️ Cancella tutta la memoria</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE A: HUB / COSA VUOI FARE? ==================== -->
+    <div id="pageHub">
+      <div class="hub-hero">
+        <h2>👋 Benvenuto! Cosa vuoi fare?</h2>
+        <p>Scegli se consultare l'estrazione totale con tutti i dettagli di pagamento oppure entrare nell'area analisi e caricamento dati.</p>
+      </div>
+
+      <div class="choice-grid">
+        <div class="choice-card" onclick="openEstrazionePage()">
+          <div>
+            <div class="choice-icon" style="background:linear-gradient(135deg,rgba(14,165,233,0.18),rgba(99,102,241,0.18));color:#0284c7">📋</div>
+            <h3>1. Visualizza Estrazione Totale</h3>
+            <p>Apri la tabella completa dell'estrazione con tutte le colonne originali affiancate ai dettagli puntuali di pagamento: <strong>commissioni, storni Switch Out, storni KO post-pagamento, riaccrediti, saldo netto, prelievi e cronologia</strong> per ogni riga.</p>
+          </div>
+          <div>
+            <span class="btn" style="width:100%">Apri Vista Estrazione Totale →</span>
+          </div>
+        </div>
+
+        <div class="choice-card" onclick="openAnalisiPage()">
+          <div>
+            <div class="choice-icon" style="background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(14,165,233,0.18));color:#059669">📊</div>
+            <h3>2. Analisi, Bilanci &amp; Inserisci Nuovi Dati</h3>
+            <p>Carica una nuova estrazione o nuovi prelievi (singoli o multipli), confronta le variazioni rispetto al salvataggio precedente, consulta gli <strong>Inviti a Fatturare</strong>, i bilanci per <strong>Mese Verifica / Firma</strong> e lo storico salvato.</p>
+          </div>
+          <div>
+            <span class="btn btn-green" style="width:100%">Apri Analisi &amp; Caricamento Dati →</span>
+          </div>
+        </div>
+
+        <div class="choice-card" onclick="openSimulazioneFromHub()">
+          <div>
+            <div class="choice-icon" style="background:linear-gradient(135deg,rgba(124,58,237,0.18),rgba(217,70,239,0.18));color:#7c3aed">🔮</div>
+            <h3>3. Simulazione Prossimo Invito</h3>
+            <p>Simula subito il prossimo prelievo (es. 15 dicembre): <strong>pagabili verificati</strong> del mese scelto + <strong>arretrati</strong>, meno gli <strong>Switch Out</strong> di 2 mesi prima (esente <code>UNION CLICK</code>) e tutti i <strong>pagati andati KO</strong> (incluso <code>UNION CLICK</code>).</p>
+          </div>
+          <div>
+            <span class="btn" style="width:100%;background:linear-gradient(135deg,#7c3aed,#c026d3)">Apri Simulazione Prossimo Invito →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Riepilogo rapido regole & archivio direttamente visibili nel Hub -->
+      <div class="card" style="border-color:rgba(99,102,241,0.3);background:linear-gradient(135deg,rgba(255,255,255,0.94),rgba(238,242,255,0.9))">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+          <h3 style="margin:0;font-size:1.02rem">📘 Regole Operative &amp; Logica di Riconciliazione</h3>
+          <button type="button" class="btn btn-outline" style="padding:5px 11px;font-size:0.76rem" onclick="toggleGuide()">Mostra / Nascondi</button>
+        </div>
+        <div id="guideContent">
+          <div class="diff-box" style="margin-bottom:4px">
+            <div class="diff-item">
+              <div class="d-title">1️⃣ Flusso &amp; Memoria Locale</div>
+              <div style="font-size:0.81rem;line-height:1.45;color:var(--text)">
+                I dati restano salvati nel browser su <strong>PC e iPhone</strong>. Quando aggiorni l'estrazione indichi la data di aggiornamento per confrontare le versioni; quando carichi un prelievo singolo confermi il numero prelievo.
+              </div>
+            </div>
+            <div class="diff-item">
+              <div class="d-title">2️⃣ Regola "Pagabili"</div>
+              <div style="font-size:0.81rem;line-height:1.45;color:var(--text)">
+                Un contratto è <strong>Pagabile (SI)</strong> se ha <strong>Stato contratto = Verificato</strong> e <strong>Stato fornitura senza "KO"</strong>. Incrocio tramite codice <strong>COAS</strong> (o <strong>PDB</strong>).
+              </div>
+            </div>
+            <div class="diff-item">
+              <div class="d-title">3️⃣ Storni Switch Out vs KO &amp; Riaccrediti</div>
+              <div style="font-size:0.81rem;line-height:1.45;color:var(--text)">
+                • Gli storni sono divisi tra <strong>Storni Switch Out</strong> e <strong>Storni per KO post-pagamento</strong>, separando anche i <strong>Riaccrediti</strong>.<br>
+                • Lo storno a <strong>180gg</strong> per cessazione (<strong>Switch Out</strong>) vale solo su <strong>SALA/AGENTE</strong> (<strong>UNION CLICK</strong> è esente <em>solo</em> dagli storni per Switch Out).<br>
+                • Se invece una pratica già pagata va <strong>KO post-pagamento</strong>, viene stornata su <strong>tutti i canali, incluso UNION CLICK</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="archiveHubCard" style="border-color:rgba(14,165,233,0.35);background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(224,242,254,0.65))">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;font-size:1.02rem">🌌 Analisi Precedenti Salvate in Memoria</h3>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px">Puoi riaprire una sessione salvata in precedenza oppure entrare in "Analisi &amp; Inserisci Nuovi Dati"</div>
+          </div>
+        </div>
+        <div id="archiveListWrapHub"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE B: VISUALIZZAZIONE ESTRAZIONE TOTALE ==================== -->
+    <div id="pageEstrazione" class="hidden">
+      <div class="card" style="border-color:rgba(14,165,233,0.35)">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+          <div>
+            <h3 style="margin:0;font-size:1.08rem">📋 Estrazione Totale Completa + Dettagli Pagamento, Storni &amp; Prelievi</h3>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:3px" id="estPageSubtitle">Tutte le righe dell'estrazione con stato pagamento, prelievi, commissioni, storni Switch Out, storni KO, riaccrediti e colonne originali</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline" onclick="openAnalisiPage()">➕ Carica / Aggiorna Dati</button>
+            <button type="button" class="btn btn-green" onclick="exportExcel()">📥 Esporta Excel Completo</button>
+          </div>
+        </div>
+
+        <div id="estEmptyNotice" class="hidden" style="padding:18px;border-radius:12px;background:rgba(241,245,249,0.9);text-align:center">
+          <p style="margin:0 0 12px;color:var(--text-muted)">Nessuna estrazione caricata in memoria al momento.</p>
+          <button type="button" class="btn" onclick="openAnalisiPage()">Vai al Caricamento Dati</button>
+        </div>
+
+        <div id="estFullContent">
+          <div class="kpi-privacy-bar"><button type="button" class="btn-privacy privacy-sync-btn" onclick="toggleTopEurPrivacy()">🙈 Oscura Totali €</button></div>
+          <div class="kpi-grid" id="estKpiGrid"></div>
+
+          <div class="filters">
+            <input type="text" id="efSearch" placeholder="Ricerca globale su tutti i campi..." oninput="applyEstFilters()">
+            <select id="efCanale" onchange="applyEstFilters()"><option value="">Canale: Tutti</option></select>
+            <select id="efPagabile" onchange="applyEstFilters()">
+              <option value="">Pagabile: Tutti</option>
+              <option value="SI">Pagabile: SI</option>
+              <option value="NO">Pagabile: NO</option>
+            </select>
+            <select id="efStornabileFlag" onchange="applyEstFilters()">
+              <option value="">Stornabile: Tutti</option>
+              <option value="SI">Stornabile: SI</option>
+              <option value="NO">Stornabile: NO</option>
+            </select>
+            <select id="efCiclo" onchange="applyEstFilters()"><option value="">Stato Pagamento: Tutti</option></select>
+            <select id="efTipoStorno" onchange="applyEstFilters()">
+              <option value="">Movimenti: Tutti</option>
+              <option value="HAS_PAG">Con Pagamento (Pagato in)</option>
+              <option value="HAS_SW">Con Storno Switch Out</option>
+              <option value="HAS_KO">Con Storno KO Post-Pagamento</option>
+              <option value="HAS_RIACC">Con Riaccredito</option>
+            </select>
+            <select id="efPageSize" onchange="changeEstPageSize(this.value)">
+              <option value="10">10 pratiche a pagina</option>
+              <option value="50" selected>50 pratiche a pagina</option>
+              <option value="100">100 pratiche a pagina</option>
+            </select>
+            <button type="button" class="btn btn-outline" onclick="resetEstFilters()">🔄 Azzera Filtri</button>
+          </div>
+          <div style="font-size:0.77rem;color:var(--text-muted);margin-bottom:8px">💡 Puoi filtrare anche <strong>ogni singola colonna</strong> scrivendo o selezionando direttamente nella riga sotto le intestazioni.</div>
+
+          <div class="table-wrap table-wrap-tall" id="estFullTableWrap"></div>
+          <div class="pagination" id="estPaginationBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE C: ANALISI & INSERISCI NUOVI DATI ==================== -->
+    <div id="pageAnalisi" class="hidden">
+      <!-- Procedura guidata in 2 step -->
+      <div class="wizard-grid" id="uploadWizardSection">
+        <div class="step-card active-step" id="cardStep1">
+          <span class="step-badge" id="badgeStep1">Step 1 • Estrazione Totale</span>
+          <h2>1️⃣ Carica / Aggiorna Estrazione Totale</h2>
+          <p>Seleziona il file dell'Estrazione aggiornata. Ti verrà chiesta la <strong>data di aggiornamento</strong> per storicizzare la versione e confrontarla con quella precedente.</p>
+          <input type="file" id="inputEstrazione" accept=".xlsx,.xls" style="display:none" onchange="onSelectEstrazione(this.files)">
+          <button type="button" class="btn" onclick="document.getElementById('inputEstrazione').click()">📄 Carica Estrazione (.xlsx)</button>
+          <div style="margin-top:10px;font-size:0.78rem;color:var(--green)" id="infoStep1"></div>
+        </div>
+
+        <div class="step-card locked" id="cardStep2">
+          <span class="step-badge" id="badgeStep2">Step 2 • Prelievi Union</span>
+          <h2>2️⃣ Carica i Prelievi (Singolo o Multipli)</h2>
+          <p>Se carichi <strong>un singolo prelievo</strong>, ti chiederò di confermare il <strong>numero del prelievo</strong>. Se ne selezioni più di uno insieme, li leggo e li unisco tutti in automatico.</p>
+          <input type="file" id="inputPrelievi" multiple accept=".xlsx,.xls" style="display:none" onchange="onSelectPrelievi(this.files)">
+          <button type="button" class="btn btn-amber" onclick="document.getElementById('inputPrelievi').click()">🧾 Carica / Aggiungi Prelievi (.xlsx)</button>
+          <div style="margin-top:10px;font-size:0.78rem;color:var(--green)" id="infoStep2"></div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD ANALISI -->
+      <div id="dashboard" class="hidden">
+        <div class="kpi-privacy-bar"><button type="button" class="btn-privacy privacy-sync-btn" onclick="toggleTopEurPrivacy()">🙈 Oscura Totali €</button></div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="tabs">
+          <button class="tab-btn active" id="tabBtnNovita" onclick="switchTab('tab-novita', this)">🆕 Cosa Cambia &amp; Novità</button>
+          <button class="tab-btn" onclick="switchTab('tab-riepilogo', this)">📊 Riepilogo Generale &amp; Canali</button>
+          <button class="tab-btn" onclick="switchTab('tab-inviti', this)">🧾 Inviti a Fatturare</button>
+          <button class="tab-btn" onclick="switchTab('tab-contratti', this)">🔍 Dettaglio Analisi Contratti</button>
+          <button class="tab-btn" onclick="switchTab('tab-verifica', this)">📅 Bilancio Mese Verifica</button>
+          <button class="tab-btn" onclick="switchTab('tab-firma', this)">✍️ Bilancio Mese Firma</button>
+          <button class="tab-btn" id="tabBtnSimulazione" onclick="switchTab('tab-simulazione', this)">🔮 Simulazione Prossimo Invito</button>
+          <button class="tab-btn" onclick="switchTab('tab-movimenti', this)">📑 Tutti Movimenti Prelievi</button>
+          <button class="tab-btn" onclick="switchTab('tab-archivio', this)">📚 Storico Estrazioni &amp; Inviti</button>
+        </div>
+
+        <!-- TAB NOVITÀ E CONFRONTO -->
+        <div id="tab-novita" class="panel active">
+          <div class="card">
+            <h3>🆕 Confronto con il Salvataggio Precedente (Cosa c'è in più e cosa è cambiato)</h3>
+            <div class="diff-box" id="diffSummaryBox"></div>
+            <div class="filters">
+              <select id="fDiffType" onchange="renderDiffTable()">
+                <option value="">Tutte le variazioni</option>
+                <option value="NUOVO_CONTRATTO">🆕 Nuovi contratti in estrazione</option>
+                <option value="NUOVO_PAGAMENTO">💶 Nuovi pagamenti / commissioni / riaccrediti</option>
+                <option value="NUOVO_STORNO">⚠️ Nuovi storni / variazioni saldo</option>
+                <option value="CAMBIO_STATO">🔄 Cambio stato contratto / fornitura / pagabilità</option>
+              </select>
+              <input type="text" id="fDiffSearch" placeholder="Filtra COAS, Cliente, Agente..." oninput="renderDiffTable()">
+            </div>
+            <div class="table-wrap" id="diffTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB RIEPILOGO -->
+        <div id="tab-riepilogo" class="panel">
+          <div class="card">
+            <h3>Previsione "Pagato ma Stornabile" per Canale (UNION CLICK esente solo da Switch Out; KO post-pagamento stornabile su tutti i canali)</h3>
+            <div class="table-wrap" id="canaliTableWrap"></div>
+          </div>
+          <div class="card">
+            <h3>Stato Ciclo di Pagamento (Tutti i Contratti — con dettaglio Switch Out, KO Post-Pagamento e Riaccrediti)</h3>
+            <div class="table-wrap" id="cicloSummaryTableWrap"></div>
+          </div>
+          <div class="card">
+            <h3>Riepilogo File &amp; Documenti di Prelievo in Memoria</h3>
+            <div class="table-wrap" id="prelieviTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB INVITI A FATTURARE -->
+        <div id="tab-inviti" class="panel">
+          <div class="card">
+            <h3>Analisi Inviti a Fatturare — Cosa Pagano, Riaccreditano e Stornano</h3>
+            <div class="table-wrap" id="invitiTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB CONTRATTI -->
+        <div id="tab-contratti" class="panel">
+          <div class="card">
+            <h3>Dettaglio Analisi Contratti — Storni Switch Out, Storni KO Post-Pagamento &amp; Riaccrediti</h3>
+            <div class="filters">
+              <input type="text" id="fSearch" placeholder="Ricerca globale su tutti i campi..." oninput="applyFilters()">
+              <select id="fCanale" onchange="applyFilters()"><option value="">Canale: Tutti</option></select>
+              <select id="fAreaMgr" onchange="applyFilters()"><option value="">Area Manager: Tutti</option></select>
+              <select id="fPagabile" onchange="applyFilters()">
+                <option value="">Pagabile: Tutti</option>
+                <option value="SI">Pagabile: SI</option>
+                <option value="NO">Pagabile: NO</option>
+              </select>
+              <select id="fStornabileFlag" onchange="applyFilters()">
+                <option value="">Stornabile: Tutti</option>
+                <option value="SI">Stornabile: SI</option>
+                <option value="NO">Stornabile: NO</option>
+              </select>
+              <select id="fCiclo" onchange="applyFilters()"><option value="">Ciclo Pagamento: Tutti</option></select>
+              <select id="fMacro" onchange="applyFilters()"><option value="">Macro Stato: Tutti</option></select>
+              <select id="fPageSize" onchange="changeContrPageSize(this.value)">
+                <option value="10">10 pratiche a pagina</option>
+                <option value="50" selected>50 pratiche a pagina</option>
+                <option value="100">100 pratiche a pagina</option>
+              </select>
+              <button type="button" class="btn btn-outline" onclick="resetContrFilters()">🔄 Azzera Filtri</button>
+            </div>
+            <div style="font-size:0.77rem;color:var(--text-muted);margin-bottom:8px">💡 Usa i filtri nella seconda riga dell'intestazione per filtrare <strong>ogni singola colonna</strong> (inclusi Pagato in, Stornato in, Riaccreditato in, Pagabile SI/NO, Stornabile SI/NO).</div>
+            <div class="table-wrap table-wrap-tall" id="contrattiTableWrap"></div>
+            <div class="pagination" id="paginationBar"></div>
+          </div>
+        </div>
+
+        <!-- TAB MESE VERIFICA -->
+        <div id="tab-verifica" class="panel">
+          <div class="card">
+            <h3>Bilancio &amp; Previsione Completo per Mese di Verifica</h3>
+            <div class="table-wrap" id="verificaTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB MESE FIRMA -->
+        <div id="tab-firma" class="panel">
+          <div class="card">
+            <h3>Bilancio &amp; Previsione Completo per Mese di Firma</h3>
+            <div class="table-wrap" id="firmaTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB TUTTI MOVIMENTI PRELIEVI -->
+        <div id="tab-movimenti" class="panel">
+          <div class="card">
+            <h3>📑 Archivio Completo Movimenti Prelievi (Con Classificazione Switch Out / KO / Riaccredito)</h3>
+            <div class="filters">
+              <input type="text" id="fMovSearch" placeholder="Cerca COAS, Cliente, ID movimento, Descrizione..." oninput="applyMovFilters()">
+              <select id="fMovDoc" onchange="applyMovFilters()"><option value="">Documento: Tutti</option></select>
+              <select id="fMovTipo" onchange="applyMovFilters()">
+                <option value="">Categoria Movimento: Tutte</option>
+                <option value="Commissione">Commissione</option>
+                <option value="Riaccredito">Riaccredito</option>
+                <option value="Storno Switch Out">Storno Switch Out</option>
+                <option value="Storno KO Post-Pagamento">Storno KO Post-Pagamento</option>
+                <option value="Anticipo / Recupero">Anticipo / Recupero</option>
+              </select>
+            </div>
+            <div class="table-wrap" id="movimentiTableWrap"></div>
+            <div class="pagination" id="movPaginationBar"></div>
+          </div>
+        </div>
+
+        <!-- TAB SIMULAZIONE PROSSIMO INVITO -->
+        <div id="tab-simulazione" class="panel">
+          <div class="card" style="border-color:rgba(124,58,237,0.35);background:linear-gradient(135deg,rgba(255,255,255,0.96),rgba(243,232,255,0.55))">
+            <h3>🔮 Simulazione Prossimo Invito a Fatturare</h3>
+            <p style="margin:0 0 14px;font-size:0.84rem;color:var(--text-muted);line-height:1.45">
+              Simula il prossimo prelievo partendo dai dati in memoria: <strong>pagabili verificati</strong> del mese scelto + eventuali <strong>arretrati</strong> di mesi precedenti, meno gli <strong>Switch Out</strong> del mese impostato (es. 2 mesi prima, escludendo <code>UNION CLICK</code> <em>solo</em> dagli Switch Out) e i <strong>pagati andati KO</strong> (incluso <code>UNION CLICK</code>). Se un pagabile non ha ancora storico importi, stima l'importo medio dai prelievi già caricati.
+            </p>
+
+            <div class="filters" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+              <div>
+                <label style="display:block;font-size:0.74rem;font-weight:700;color:var(--accent-2);margin-bottom:4px">Data arrivo prelievo</label>
+                <input type="date" id="simDataArrivo" value="2026-12-15" onchange="runSimulazioneInvito()">
+              </div>
+              <div>
+                <label style="display:block;font-size:0.74rem;font-weight:700;color:var(--accent-2);margin-bottom:4px">Mese pagabili verificati</label>
+                <select id="simMeseVer" onchange="onSimMeseVerChange()"></select>
+              </div>
+              <div>
+                <label style="display:block;font-size:0.74rem;font-weight:700;color:var(--accent-2);margin-bottom:4px">Includi arretrati mesi precedenti</label>
+                <select id="simArretrati" onchange="runSimulazioneInvito()">
+                  <option value="SI" selected>SI — Includi arretrati verificati</option>
+                  <option value="NO">NO — Solo mese selezionato</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:0.74rem;font-weight:700;color:var(--accent-2);margin-bottom:4px">Mese Switch Out (es. -2 mesi)</label>
+                <input type="month" id="simMeseSw" value="2026-09" onchange="runSimulazioneInvito()">
+              </div>
+              <div>
+                <label style="display:block;font-size:0.74rem;font-weight:700;color:var(--accent-2);margin-bottom:4px">Include storni KO post-pagamento</label>
+                <select id="simIncludeKo" onchange="runSimulazioneInvito()">
+                  <option value="SI" selected>SI — Includi KO post-pagamento</option>
+                  <option value="NO">NO — Escludi KO post-pagamento</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end">
+                <button type="button" class="btn" style="width:100%" onclick="runSimulazioneInvito()">⚡ Ricalcola Simulazione</button>
+              </div>
+            </div>
+
+            <div class="kpi-privacy-bar" style="margin-top:10px"><button type="button" class="btn-privacy privacy-sync-btn" onclick="toggleTopEurPrivacy()">🙈 Oscura Totali €</button></div>
+            <div class="kpi-grid" id="simKpiGrid"></div>
+
+            <h3 style="margin-top:8px">📌 Sintesi Componenti del Prossimo Prelievo Stimato</h3>
+            <div class="table-wrap" id="simBreakdownWrap" style="margin-bottom:16px"></div>
+
+            <h3>🔍 Dettaglio Pratiche Incluse nella Simulazione</h3>
+            <div class="filters">
+              <select id="simFiltroVoce" onchange="renderSimDetailTable()">
+                <option value="">Tutte le voci simulate</option>
+                <option value="VERIFICATI_MESE">Pagabili verificati mese target</option>
+                <option value="ARRETRATI">Arretrati mesi precedenti</option>
+                <option value="STORNO_SW">Storno Switch Out (mese impostato)</option>
+                <option value="STORNO_KO">Storno KO post-pagamento</option>
+              </select>
+              <input type="text" id="simSearch" placeholder="Cerca COAS, Cliente, Agente, Canale..." oninput="renderSimDetailTable()">
+            </div>
+            <div class="table-wrap table-wrap-tall" id="simDetailTableWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB STORICO ESTRAZIONI & INVITI -->
+        <div id="tab-archivio" class="panel">
+          <div class="card">
+            <h3>📚 Storico Completo Sessioni Salvate (Estrazioni, Inviti a Fatturare &amp; KPI)</h3>
+            <p style="margin:0 0 12px;font-size:0.83rem;color:var(--text-muted)">Ogni caricamento viene salvato automaticamente in archivio. Puoi ricaricare a schermo una vecchia analisi o confrontarla con l'attuale.</p>
+            <div id="archiveTabTableWrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CHIEDI DATA AGGIORNAMENTO ESTRAZIONE -->
+<div id="modalEstrazione" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3>📅 Data di aggiornamento Estrazione</h3>
+    <p id="modalEstFileText">File selezionato</p>
+    <label for="estDateInput">Data aggiornamento estrazione (per confronto storico tra versioni):</label>
+    <input type="date" id="estDateInput">
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modalEstrazione')">Annulla</button>
+      <button type="button" class="btn" onclick="confirmEstrazioneModal()">Conferma e Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CHIEDI NUMERO PRELIEVO SINGOLO -->
+<div id="modalPrelievoSingolo" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3>🧾 Numero del Prelievo</h3>
+    <p id="modalPrelFileText">Hai caricato un prelievo singolo.</p>
+    <label for="prelNumInput">Indica o conferma il numero / descrizione del prelievo:</label>
+    <input type="text" id="prelNumInput" placeholder="Es. Prelievo n. 12 (19200 del 15/12/2026)">
+    <label for="prelDocInput">Documento / Distinta di riferimento:</label>
+    <input type="text" id="prelDocInput" placeholder="Es. Documento n. 12/2026">
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modalPrelievoSingolo')">Annulla</button>
+      <button type="button" class="btn btn-amber" onclick="confirmPrelievoSingoloModal()">Conferma e Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE DETTAGLIO SINGOLO CONTRATTO -->
+<div id="modalContractDetail" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modalContractDetail')">
+  <div class="modal-card" style="max-width:720px;max-height:88vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0" id="mcdTitle">Dettaglio Contratto</h3>
+      <button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:0.8rem" onclick="closeModal('modalContractDetail')">✕ Chiudi</button>
+    </div>
+    <div id="mcdBody" style="font-size:0.84rem;line-height:1.5"></div>
+  </div>
+</div>
+
+<!-- MODALE PERSONALIZZA CREDENZIALI -->
+<div id="modalCreds" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modalCreds')">
+  <div class="modal-card">
+    <h3>🔑 Personalizza Utente e Password</h3>
+    <p>Salva le tue credenziali personali su questo dispositivo (PC / iPhone).</p>
+    <label for="newCredUser">Nuovo Utente:</label>
+    <input type="text" id="newCredUser" placeholder="Es. emanuele">
+    <label for="newCredPass">Nuova Password:</label>
+    <input type="password" id="newCredPass" placeholder="Nuova password">
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modalCreds')">Annulla</button>
+      <button type="button" class="btn" onclick="saveCustomCreds()">Salva Credenziali</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== AUTH / LOGIN LOGIC ====================
+const CREDS_KEY = 'geomad_union_creds_v1';
+const SESSION_AUTH_KEY = 'geomad_union_logged_in';
+
+function getStoredCreds() {
+  try {
+    const raw = localStorage.getItem(CREDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.user && parsed.pass) return parsed;
+    }
+  } catch (e) {}
+  return { user: 'geomad', pass: 'union2026' };
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const valid = getStoredCreds();
+  const errEl = document.getElementById('loginError');
+
+  if (u.toLowerCase() === valid.user.toLowerCase() && p === valid.pass) {
+    errEl.style.display = 'none';
+    sessionStorage.setItem(SESSION_AUTH_KEY, '1');
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    goHomeHub();
+  } else {
+    errEl.textContent = '⚠️ Utente o password non corretti.';
+    errEl.style.display = 'block';
+  }
+}
+
+function logoutUser() {
+  sessionStorage.removeItem(SESSION_AUTH_KEY);
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginPass').value = '';
+}
+
+function openChangeCredsModal() {
+  const curr = getStoredCreds();
+  document.getElementById('newCredUser').value = curr.user;
+  document.getElementById('newCredPass').value = curr.pass;
+  document.getElementById('modalCreds').classList.remove('hidden');
+}
+
+function saveCustomCreds() {
+  const u = document.getElementById('newCredUser').value.trim();
+  const p = document.getElementById('newCredPass').value;
+  if (!u || !p) {
+    alert('Inserisci sia utente che password.');
+    return;
+  }
+  localStorage.setItem(CREDS_KEY, JSON.stringify({ user: u, pass: p }));
+  closeModal('modalCreds');
+  alert('✅ Credenziali aggiornate con successo!');
+}
+
+// ==================== NAVIGATION BETWEEN HUB / ESTRAZIONE / ANALISI ====================
+function goHomeHub() {
+  document.getElementById('pageHub').classList.remove('hidden');
+  document.getElementById('pageEstrazione').classList.add('hidden');
+  document.getElementById('pageAnalisi').classList.add('hidden');
+  document.getElementById('headerSubtitle').textContent = 'Menu Principale • Cosa vuoi fare?';
+  document.getElementById('btnNavEstrazione').classList.remove('hidden');
+  document.getElementById('btnNavAnalisi').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openEstrazionePage() {
+  document.getElementById('pageHub').classList.add('hidden');
+  document.getElementById('pageEstrazione').classList.remove('hidden');
+  document.getElementById('pageAnalisi').classList.add('hidden');
+  document.getElementById('headerSubtitle').textContent = 'Estrazione Totale • Dettagli Pagamento, Switch Out, KO e Riaccrediti per Riga';
+  document.getElementById('btnNavEstrazione').classList.add('hidden');
+  document.getElementById('btnNavAnalisi').classList.remove('hidden');
+  renderEstrazioneFullPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openSimulazioneFromHub() {
+  openAnalisiPage();
+  const btn = document.getElementById('tabBtnSimulazione');
+  if (btn) switchTab('tab-simulazione', btn);
+}
+
+function openAnalisiPage() {
+  document.getElementById('pageHub').classList.add('hidden');
+  document.getElementById('pageEstrazione').classList.add('hidden');
+  document.getElementById('pageAnalisi').classList.remove('hidden');
+  document.getElementById('headerSubtitle').textContent = 'Analisi, Bilanci & Caricamento Nuovi Dati';
+  document.getElementById('btnNavEstrazione').classList.remove('hidden');
+  document.getElementById('btnNavAnalisi').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== INDEXED DB ====================
+const DB_NAME = 'GEOMAD_Riconciliazione_DB_v2';
+const DB_STORE = 'state_store';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveToDB(key, val) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadFromDB(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const req = tx.objectStore(DB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function clearDB() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+let PENDING_EST = null;
+let PENDING_PREL = null;
+
+let APP = {
+  estrazione: null,
+  prelieviByDoc: {},
+  prevSnapshot: null,
+  archiveHistory: [],
+  activeArchiveId: null,
+  contracts: [],
+  filtered: [],
+  estFiltered: [],
+  allMovements: [],
+  filteredMovs: [],
+  diffs: [],
+  inviti: [],
+  canali: [],
+  cicloSummary: [],
+  bilVerifica: [],
+  bilFirma: [],
+  page: 1,
+  estPage: 1,
+  movPage: 1,
+  pageSize: 50,
+  estPageSize: 50,
+  estColFilters: {},
+  contrColFilters: {}
+};
+
+function scrollToUpload() {
+  openAnalisiPage();
+  document.getElementById('uploadWizardSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleTopEurPrivacy(forceState) {
+  const isHidden = typeof forceState === 'boolean'
+    ? forceState
+    : !document.body.classList.contains('hide-top-eur');
+  document.body.classList.toggle('hide-top-eur', isHidden);
+  try { localStorage.setItem('geomad_hide_top_eur', isHidden ? '1' : '0'); } catch (e) {}
+  const label = isHidden ? '👁️ Mostra Totali €' : '🙈 Oscura Totali €';
+  const hdrBtn = document.getElementById('btnPrivacyHeader');
+  if (hdrBtn) {
+    hdrBtn.textContent = label;
+    hdrBtn.classList.toggle('active', isHidden);
+  }
+  document.querySelectorAll('.privacy-sync-btn').forEach(b => {
+    b.textContent = label;
+    b.classList.toggle('active', isHidden);
+  });
+}
+
+function toggleGuide() {
+  document.getElementById('guideContent').classList.toggle('hidden');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function fmtEur(v) {
+  const n = Number(v) || 0;
+  return n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+function fmtSignedEur(v) {
+  const n = Number(v) || 0;
+  const sign = n > 0 ? '+' : '';
+  return sign + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+function fmtInt(v) { return (Number(v) || 0).toLocaleString('it-IT'); }
+
+function isoToIT(iso) {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return iso;
+}
+
+function guessDateFromFileName(name) {
+  let m = name.match(/(20\d{2})[-_.\s](\d{1,2})[-_.\s](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = name.match(/(\d{1,2})[-_.\s](\d{1,2})[-_.\s](20\d{2})/);
+  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m = name.match(/(\d{1,2})[-_.\s](\d{1,2})(?!\d)/);
+  if (m) {
+    const yr = new Date().getFullYear();
+    return `${yr}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  }
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+}
+
+function excelSerialToDate(val) {
+  if (val === null || val === undefined || val === '' || val === '-') return null;
+  if (val instanceof Date && !isNaN(val)) return val;
+  if (typeof val === 'number') {
+    const utcDays = Math.floor(val - 25569);
+    return new Date(utcDays * 86400 * 1000);
+  }
+  const s = String(val).trim();
+  if (!s || s.toLowerCase() === 'nan' || s.toLowerCase() === 'none') return null;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function fmtYM(dt, annoVal, meseVal) {
+  if (dt && !isNaN(dt)) {
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+  }
+  if (meseVal !== null && meseVal !== undefined && String(meseVal).trim() !== '') {
+    const mInt = parseInt(meseVal, 10);
+    const aInt = (annoVal && !isNaN(parseInt(annoVal, 10))) ? parseInt(annoVal, 10) : 2026;
+    if (mInt >= 1 && mInt <= 12) return `${aInt}-${String(mInt).padStart(2, '0')}`;
+  }
+  return null;
+}
+
+function fmtDateTime(val) {
+  const d = excelSerialToDate(val);
+  if (!d) return String(val || '');
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+function extractCodes(raw) {
+  const s = String(raw || '').trim();
+  const coas = s.match(/COAS\d+/i);
+  const pdb = s.match(/PDB\d+/i);
+  return {
+    primary: coas ? coas[0].toUpperCase() : (pdb ? pdb[0].toUpperCase() : s.toUpperCase()),
+    coas: coas ? coas[0].toUpperCase() : '',
+    pdb: pdb ? pdb[0].toUpperCase() : ''
+  };
+}
+
+// Classify a single prelievo movement into: Commissione, Riaccredito, Storno Switch Out, Storno KO Post-Pagamento, Anticipo / Recupero
+function classifyMovement(movTipo, desc, imp) {
+  const tLow = String(movTipo || '').trim().toLowerCase();
+  const dLow = String(desc || '').trim().toLowerCase();
+  const val = Number(imp) || 0;
+
+  if (tLow === 'commissione') {
+    return 'Commissione';
+  }
+  if (dLow.includes('riaccredito') || (dLow.includes('recupero ko trader') && val > 0) || (tLow === 'storno' && val > 0 && !dLow.includes('anticipo'))) {
+    return 'Riaccredito';
+  }
+  if ((dLow.includes('anticipo provvigionale') && val > 0) || (dLow.includes('recupero di') && dLow.includes('anticipo'))) {
+    return 'Anticipo / Recupero';
+  }
+  if (dLow.includes('switchout') || dLow.includes('switch out')) {
+    return 'Storno Switch Out';
+  }
+  if (dLow.includes('ko trader') || dLow.includes('ko timoe') || dLow.includes('ko qc') || dLow.includes('ko')) {
+    return 'Storno KO Post-Pagamento';
+  }
+  return val >= 0 ? 'Riaccredito' : 'Storno KO Post-Pagamento';
+}
+
+function buildSnapshot(contracts, docs) {
+  const byCode = {};
+  for (const c of contracts) {
+    byCode[c.Codice_Match] = {
+      Codice_Contratto: c.Codice_Contratto,
+      Cliente: c.Cliente,
+      Agente: c.Agente,
+      Canale: c.Canale,
+      Pagabile: c.Pagabile,
+      Stato_Contratto: c.Stato_Contratto,
+      Stato_Fornitura: c.Stato_Fornitura,
+      Stato_Ciclo: c.Stato_Ciclo,
+      Saldo_Netto: c.Saldo_Netto,
+      Pagato_Stornabile: c.Pagato_Stornabile
+    };
+  }
+  const saldoPos = contracts.filter(x => x.Saldo_Netto > 0).reduce((s, x) => s + x.Saldo_Netto, 0);
+  const stornabile = contracts.reduce((s, x) => s + x.Importo_Rischio, 0);
+  return {
+    savedAt: new Date().toLocaleString('it-IT'),
+    estDateIT: APP.estrazione ? APP.estrazione.updateDateIT : '',
+    docs: [...docs],
+    kpi: {
+      totContracts: contracts.length,
+      pagabili: contracts.filter(x => x.Pagabile === 'SI').length,
+      pagabiliMaiPagati: contracts.filter(x => x.Pagabile === 'SI' && x.Stato_Ciclo === 'Mai Pagato').length,
+      saldoPos,
+      stornabile,
+      prevNetta: saldoPos - stornabile
+    },
+    byCode
+  };
+}
+
+// STEP 1: Selezione file estrazione -> apre modale richiesta data aggiornamento
+async function onSelectEstrazione(fileList) {
+  if (!fileList || !fileList.length) return;
+  const file = fileList[0];
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: null });
+
+  if (!rows.length || (!('Codice contratto' in rows[0]) && !('Stato contratto' in rows[0]))) {
+    alert("⚠️ Il file selezionato non sembra una Estrazione Totale valida (manca 'Codice contratto' o 'Stato contratto').");
+    return;
+  }
+
+  PENDING_EST = { fileName: file.name, rows };
+  document.getElementById('modalEstFileText').textContent = `File: ${file.name} (${fmtInt(rows.length)} contratti trovati)`;
+  document.getElementById('estDateInput').value = guessDateFromFileName(file.name);
+  document.getElementById('modalEstrazione').classList.remove('hidden');
+  document.getElementById('inputEstrazione').value = '';
+}
+
+async function confirmEstrazioneModal() {
+  if (!PENDING_EST) return;
+  const isoDate = document.getElementById('estDateInput').value;
+  if (!isoDate) {
+    alert("Inserisci la data di aggiornamento dell'estrazione.");
+    return;
+  }
+  closeModal('modalEstrazione');
+
+  if (APP.contracts && APP.contracts.length > 0) {
+    APP.prevSnapshot = buildSnapshot(APP.contracts, Object.keys(APP.prelieviByDoc));
+  }
+
+  APP.estrazione = {
+    fileName: PENDING_EST.fileName,
+    updateDateISO: isoDate,
+    updateDateIT: isoToIT(isoDate),
+    uploadedAt: new Date().toLocaleString('it-IT'),
+    rows: PENDING_EST.rows
+  };
+  PENDING_EST = null;
+
+  await persistAndRecompute();
+}
+
+function parsePrelievoSheet(fileName, aoa) {
+  if (!aoa || aoa.length < 7) return null;
+  const r5 = (aoa[5] || []).map(x => String(x || '').trim());
+  if (!r5.includes('Movimento') || !r5.includes('Importo (EUR)')) return null;
+
+  const prelievoStr = String(aoa[2]?.[0] || fileName).trim();
+  const docStr = String(aoa[3]?.[0] || fileName).trim();
+  const idxData = r5.indexOf('Data');
+  const idxMov = r5.indexOf('Movimento');
+  const idxId = r5.indexOf('ID movimento');
+  const idxContr = r5.indexOf('Contratto');
+  const idxDesc = r5.indexOf('Descrizione');
+  const idxImp = r5.indexOf('Importo (EUR)');
+  const idxVer = r5.indexOf('Data verifica');
+  const idxAtt = r5.indexOf('Data attivazione');
+
+  const movs = [];
+  for (let i = 6; i < aoa.length; i++) {
+    const row = aoa[i];
+    if (!row || !row[idxMov]) continue;
+    const contrRaw = String(row[idxContr] || '').trim();
+    const descRaw = String(row[idxDesc] || '').trim();
+    const impVal = parseFloat(String(row[idxImp] ?? 0).replace(',', '.')) || 0;
+    const movTipo = String(row[idxMov]).trim();
+
+    let coasCode = 'SENZA_COAS';
+    const mContr = contrRaw.match(/COAS\d+/i);
+    if (mContr) coasCode = mContr[0].toUpperCase();
+    else {
+      const mDesc = descRaw.match(/COAS\d+/i);
+      if (mDesc) coasCode = mDesc[0].toUpperCase();
+    }
+
+    movs.push({
+      Documento: docStr,
+      Prelievo: prelievoStr,
+      File: fileName,
+      Data: row[idxData],
+      DataStr: fmtDateTime(row[idxData]),
+      Movimento: movTipo,
+      Categoria: classifyMovement(movTipo, descRaw, impVal),
+      ID: row[idxId] || '',
+      Contratto: contrRaw,
+      COAS: coasCode,
+      Descrizione: descRaw,
+      Importo: impVal,
+      DataVerifica: idxVer >= 0 ? row[idxVer] : null,
+      DataAttivazione: idxAtt >= 0 ? row[idxAtt] : null
+    });
+  }
+
+  return { doc: docStr, prelievo: prelievoStr, fileName, movements: movs };
+}
+
+// STEP 2: Selezione file prelievi -> se singolo chiede numero prelievo nella modale
+async function onSelectPrelievi(fileList) {
+  if (!fileList || !fileList.length) return;
+  if (!APP.estrazione) {
+    alert("⚠️ Carica prima l'Estrazione Totale nello Step 1!");
+    return;
+  }
+
+  const files = Array.from(fileList);
+  const parsedList = [];
+
+  for (const file of files) {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null });
+    const parsed = parsePrelievoSheet(file.name, aoa);
+    if (parsed) parsedList.push(parsed);
+  }
+
+  document.getElementById('inputPrelievi').value = '';
+
+  if (parsedList.length === 0) {
+    alert("⚠️ Nessun file di prelievo valido riconosciuto.");
+    return;
+  }
+
+  if (parsedList.length === 1) {
+    PENDING_PREL = parsedList[0];
+    document.getElementById('modalPrelFileText').textContent = `File: ${PENDING_PREL.fileName} (${fmtInt(PENDING_PREL.movements.length)} movimenti)`;
+    document.getElementById('prelNumInput').value = PENDING_PREL.prelievo;
+    document.getElementById('prelDocInput').value = PENDING_PREL.doc;
+    document.getElementById('modalPrelievoSingolo').classList.remove('hidden');
+    return;
+  }
+
+  if (APP.contracts && APP.contracts.length > 0) {
+    APP.prevSnapshot = buildSnapshot(APP.contracts, Object.keys(APP.prelieviByDoc));
+  }
+  for (const item of parsedList) {
+    APP.prelieviByDoc[item.doc] = item;
+  }
+  await persistAndRecompute();
+}
+
+async function confirmPrelievoSingoloModal() {
+  if (!PENDING_PREL) return;
+  const customPrel = document.getElementById('prelNumInput').value.trim();
+  const customDoc = document.getElementById('prelDocInput').value.trim();
+  if (!customPrel || !customDoc) {
+    alert("Inserisci sia il numero del prelievo che il documento di riferimento.");
+    return;
+  }
+  closeModal('modalPrelievoSingolo');
+
+  if (APP.contracts && APP.contracts.length > 0) {
+    APP.prevSnapshot = buildSnapshot(APP.contracts, Object.keys(APP.prelieviByDoc));
+  }
+
+  PENDING_PREL.prelievo = customPrel;
+  PENDING_PREL.doc = customDoc;
+  for (const m of PENDING_PREL.movements) {
+    m.Prelievo = customPrel;
+    m.Documento = customDoc;
+  }
+
+  APP.prelieviByDoc[customDoc] = PENDING_PREL;
+  PENDING_PREL = null;
+
+  await persistAndRecompute();
+}
+
+async function persistAndRecompute(skipArchivePush = false) {
+  recomputeAll();
+  const nowStr = new Date().toLocaleString('it-IT');
+  document.getElementById('lastSavedLabel').textContent = `Ultimo salvataggio: ${nowStr}`;
+
+  if (!skipArchivePush && APP.estrazione) {
+    const docKeys = Object.keys(APP.prelieviByDoc).sort((a, b) => {
+      const na = parseInt((a.match(/(\d+)/) || [0, 999])[1], 10);
+      const nb = parseInt((b.match(/(\d+)/) || [0, 999])[1], 10);
+      return na - nb;
+    });
+    const saldoPos = APP.contracts.filter(x => x.Saldo_Netto > 0).reduce((s, x) => s + x.Saldo_Netto, 0);
+    const stornabile = APP.contracts.reduce((s, x) => s + x.Importo_Rischio, 0);
+    const nettoInviti = APP.inviti.reduce((s, x) => s + x.Netto_Fattura, 0);
+
+    const entry = {
+      id: 'snap_' + Date.now(),
+      savedAt: nowStr,
+      estFileName: APP.estrazione.fileName,
+      estDateISO: APP.estrazione.updateDateISO,
+      estDateIT: APP.estrazione.updateDateIT,
+      docCount: docKeys.length,
+      docsSummary: docKeys.length > 0 ? `${docKeys[0]} → ${docKeys[docKeys.length - 1]}` : 'Nessun prelievo',
+      nettoInviti,
+      kpi: {
+        totContracts: APP.contracts.length,
+        pagabili: APP.contracts.filter(x => x.Pagabile === 'SI').length,
+        pagabiliMaiPagati: APP.contracts.filter(x => x.Pagabile === 'SI' && x.Stato_Ciclo === 'Mai Pagato').length,
+        saldoPos,
+        stornabile,
+        prevNetta: saldoPos - stornabile
+      },
+      estrazione: APP.estrazione,
+      prelieviByDoc: JSON.parse(JSON.stringify(APP.prelieviByDoc)),
+      inviti: JSON.parse(JSON.stringify(APP.inviti)),
+      canali: JSON.parse(JSON.stringify(APP.canali))
+    };
+
+    APP.archiveHistory.unshift(entry);
+    if (APP.archiveHistory.length > 15) APP.archiveHistory = APP.archiveHistory.slice(0, 15);
+    APP.activeArchiveId = entry.id;
+  }
+
+  renderArchiveList();
+
+  await saveToDB('geomad_app_state_v4', {
+    estrazione: APP.estrazione,
+    prelieviByDoc: APP.prelieviByDoc,
+    prevSnapshot: APP.prevSnapshot,
+    archiveHistory: APP.archiveHistory,
+    activeArchiveId: APP.activeArchiveId,
+    savedAt: nowStr
+  });
+}
+
+function renderArchiveList() {
+  const wrapHub = document.getElementById('archiveListWrapHub');
+  const tabWrap = document.getElementById('archiveTabTableWrap');
+  if (!APP.archiveHistory || APP.archiveHistory.length === 0) {
+    const emptyMsg = `<div style="padding:12px 14px;border-radius:10px;background:rgba(241,245,249,0.85);font-size:0.83rem;color:var(--text-muted)">Nessuna analisi precedente in archivio. Vai su "Analisi &amp; Inserisci Nuovi Dati" per caricare la prima estrazione.</div>`;
+    if (wrapHub) wrapHub.innerHTML = emptyMsg;
+    if (tabWrap) tabWrap.innerHTML = emptyMsg;
+    return;
+  }
+
+  let h = `<div class="table-wrap"><table><thead><tr>
+    <th>Data Salvataggio</th>
+    <th>Estrazione</th>
+    <th class="center">Agg. Estrazione</th>
+    <th>Inviti / Prelievi</th>
+    <th class="num">Contratti / Pagabili</th>
+    <th class="num">Netto Inviti (€)</th>
+    <th class="num">Previsione Netta (€)</th>
+    <th class="center">Azioni</th>
+  </tr></thead><tbody>`;
+
+  for (const item of APP.archiveHistory) {
+    const isCurrent = item.id === APP.activeArchiveId;
+    h += `<tr style="${isCurrent ? 'background:rgba(56,189,248,0.12)' : ''}">
+      <td>
+        <strong>${item.savedAt}</strong>
+        ${isCurrent ? '<span class="badge b-blue" style="margin-left:6px">Aperta ora</span>' : ''}
+      </td>
+      <td>${item.estFileName}</td>
+      <td class="center"><span class="badge b-green">${item.estDateIT || '-'}</span></td>
+      <td>${item.docCount} doc. <span style="color:var(--text-muted);font-size:0.76rem">(${item.docsSummary})</span></td>
+      <td class="num">${fmtInt(item.kpi.totContracts)} / <strong>${fmtInt(item.kpi.pagabili)}</strong></td>
+      <td class="num" style="color:var(--accent)"><strong>${fmtEur(item.nettoInviti || 0)}</strong></td>
+      <td class="num" style="color:var(--green)"><strong>${fmtEur(item.kpi.prevNetta || 0)}</strong></td>
+      <td class="center" style="white-space:nowrap">
+        <button type="button" class="btn" style="padding:5px 10px;font-size:0.76rem" onclick="loadArchiveSnapshot('${item.id}')">📂 Apri Analisi</button>
+        <button type="button" class="btn btn-outline" style="padding:5px 9px;font-size:0.76rem" onclick="openEstrazioneFromArchive('${item.id}')">📋 Estrazione</button>
+        <button type="button" class="btn btn-outline" style="padding:5px 9px;font-size:0.76rem" onclick="compareWithArchive('${item.id}')">⚖️ Confronta</button>
+        <button type="button" class="btn btn-danger" style="padding:5px 8px;font-size:0.76rem" onclick="deleteArchiveSnapshot('${item.id}')">✕</button>
+      </td>
+    </tr>`;
+  }
+  h += `</tbody></table></div>`;
+  if (wrapHub) wrapHub.innerHTML = h;
+  if (tabWrap) tabWrap.innerHTML = h;
+}
+
+async function loadArchiveSnapshot(id) {
+  const item = APP.archiveHistory.find(x => x.id === id);
+  if (!item) return;
+  if (APP.contracts && APP.contracts.length > 0 && APP.activeArchiveId !== id) {
+    APP.prevSnapshot = buildSnapshot(APP.contracts, Object.keys(APP.prelieviByDoc));
+  }
+  APP.estrazione = item.estrazione;
+  APP.prelieviByDoc = JSON.parse(JSON.stringify(item.prelieviByDoc || {}));
+  APP.activeArchiveId = item.id;
+  await persistAndRecompute(true);
+  openAnalisiPage();
+}
+
+async function openEstrazioneFromArchive(id) {
+  const item = APP.archiveHistory.find(x => x.id === id);
+  if (!item) return;
+  APP.estrazione = item.estrazione;
+  APP.prelieviByDoc = JSON.parse(JSON.stringify(item.prelieviByDoc || {}));
+  APP.activeArchiveId = item.id;
+  await persistAndRecompute(true);
+  openEstrazionePage();
+}
+
+function compareWithArchive(id) {
+  const item = APP.archiveHistory.find(x => x.id === id);
+  if (!item || !item.estrazione) return;
+  const oldByCode = {};
+  for (const r of item.estrazione.rows) {
+    const rawCode = String(r['Codice contratto'] || '').trim();
+    const { primary } = extractCodes(rawCode);
+    const sc = String(r['Stato contratto'] || '').trim();
+    const sf = r['Stato fornitura'] !== null && r['Stato fornitura'] !== undefined ? String(r['Stato fornitura']).trim() : '';
+    const isPag = (sc.toLowerCase() === 'verificato') && !(sf !== '' && sf.toLowerCase().includes('ko'));
+    oldByCode[primary] = {
+      Codice_Contratto: rawCode,
+      Pagabile: isPag ? 'SI' : 'NO',
+      Stato_Contratto: sc,
+      Stato_Fornitura: sf,
+      Stato_Ciclo: 'Archivio',
+      Saldo_Netto: 0
+    };
+  }
+  const movs = [];
+  for (const d of Object.keys(item.prelieviByDoc || {})) {
+    movs.push(...(item.prelieviByDoc[d].movements || []));
+  }
+  const byC = {};
+  for (const m of movs) {
+    byC[m.COAS] = (byC[m.COAS] || 0) + (Number(m.Importo) || 0);
+  }
+  for (const k of Object.keys(oldByCode)) {
+    const sal = Math.round((byC[k] || 0) * 100) / 100;
+    oldByCode[k].Saldo_Netto = sal;
+    oldByCode[k].Stato_Ciclo = sal > 0 ? 'Pagato (Archivio)' : (sal < 0 ? 'Stornato (Archivio)' : 'Mai Pagato');
+  }
+
+  APP.prevSnapshot = {
+    savedAt: item.savedAt,
+    estDateIT: item.estDateIT,
+    docs: Object.keys(item.prelieviByDoc || {}),
+    kpi: item.kpi,
+    byCode: oldByCode
+  };
+  recomputeAll();
+  openAnalisiPage();
+  switchTab('tab-novita', document.getElementById('tabBtnNovita'));
+}
+
+async function deleteArchiveSnapshot(id) {
+  APP.archiveHistory = APP.archiveHistory.filter(x => x.id !== id);
+  if (APP.activeArchiveId === id) APP.activeArchiveId = null;
+  renderArchiveList();
+  await saveToDB('geomad_app_state_v4', {
+    estrazione: APP.estrazione,
+    prelieviByDoc: APP.prelieviByDoc,
+    prevSnapshot: APP.prevSnapshot,
+    archiveHistory: APP.archiveHistory,
+    activeArchiveId: APP.activeArchiveId,
+    savedAt: new Date().toLocaleString('it-IT')
+  });
+}
+
+// ==================== CORE COMPUTATION ====================
+function recomputeAll() {
+  updateWizardUI();
+  if (!APP.estrazione) return;
+
+  const estRows = APP.estrazione.rows;
+  const now = new Date();
+  const refDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const allMovs = [];
+  const sortedDocs = Object.keys(APP.prelieviByDoc).sort((a, b) => {
+    const na = parseInt((a.match(/(\d+)/) || [0, 999])[1], 10);
+    const nb = parseInt((b.match(/(\d+)/) || [0, 999])[1], 10);
+    return na - nb;
+  });
+  for (const d of sortedDocs) {
+    allMovs.push(...APP.prelieviByDoc[d].movements);
+  }
+
+  const movByCoas = new Map();
+  for (const m of allMovs) {
+    if (!movByCoas.has(m.COAS)) movByCoas.set(m.COAS, []);
+    movByCoas.get(m.COAS).push(m);
+  }
+
+  const contracts = [];
+  const swMap = new Map();
+  const verMap = new Map();
+  const firMap = new Map();
+
+  for (const r of estRows) {
+    const rawCode = String(r['Codice contratto'] || '').trim();
+    const { primary } = extractCodes(rawCode);
+    const sc = String(r['Stato contratto'] || '').trim();
+    const sf = r['Stato fornitura'] !== null && r['Stato fornitura'] !== undefined ? String(r['Stato fornitura']).trim() : '';
+    const macro = r['MACRO STATO'] !== null && r['MACRO STATO'] !== undefined ? String(r['MACRO STATO']).trim() : '';
+    const canale = r['CANALE'] !== null && r['CANALE'] !== undefined ? String(r['CANALE']).trim() : '';
+    const brand = r['BRAND'] !== null && r['BRAND'] !== undefined ? String(r['BRAND']).trim() : '';
+    const areaMgr = r['Area Manager'] !== null && r['Area Manager'] !== undefined ? String(r['Area Manager']).trim() : '';
+
+    const isVer = sc.toLowerCase() === 'verificato';
+    const hasKo = sf !== '' && sf.toLowerCase().includes('ko');
+    const isPagabile = isVer && !hasKo;
+
+    const dtIns = excelSerialToDate(r['Data inserimento']);
+    const dtVer = excelSerialToDate(r['Data verifica']);
+    const dtAtt = excelSerialToDate(r['Data attivazione']);
+    const dtSw = excelSerialToDate(r['Data Switchout']);
+
+    const meseFirma = fmtYM(dtIns, r['ANNO'], r['MESE FIRMA']) || 'N/D';
+    const meseVerifica = fmtYM(dtVer, r['ANNO'], r['MESE VERIFICA']) || 'Non Verificato';
+    const meseSwitchout = dtSw ? fmtYM(dtSw, null, null) : '';
+
+    swMap.set(primary, meseSwitchout);
+    verMap.set(primary, meseVerifica);
+    firMap.set(primary, meseFirma);
+
+    const mList = movByCoas.get(primary) || [];
+    let nComm = 0, impComm = 0;
+    let nRiacc = 0, impRiacc = 0;
+    let nStornoSw = 0, impStornoSw = 0;
+    let nStornoKo = 0, impStornoKo = 0;
+    let impAltriMov = 0;
+    const docs = [], prels = [], crono = [];
+    const pagatoInList = [], stornatoInList = [], riaccreditatoInList = [];
+
+    for (const m of mList) {
+      if (!docs.includes(m.Documento)) docs.push(m.Documento);
+      if (!prels.includes(m.Prelievo)) prels.push(m.Prelievo);
+      const refTag = `${m.Documento} (${m.Prelievo})`;
+      const cat = m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo);
+      if (cat === 'Commissione') {
+        nComm++;
+        impComm += m.Importo;
+        if (!pagatoInList.includes(refTag)) pagatoInList.push(refTag);
+      } else if (cat === 'Riaccredito') {
+        nRiacc++;
+        impRiacc += m.Importo;
+        if (!riaccreditatoInList.includes(refTag)) riaccreditatoInList.push(refTag);
+      } else if (cat === 'Storno Switch Out') {
+        nStornoSw++;
+        impStornoSw += m.Importo;
+        const swTag = `${refTag} [Switch Out]`;
+        if (!stornatoInList.includes(swTag)) stornatoInList.push(swTag);
+      } else if (cat === 'Storno KO Post-Pagamento') {
+        nStornoKo++;
+        impStornoKo += m.Importo;
+        const koTag = `${refTag} [KO]`;
+        if (!stornatoInList.includes(koTag)) stornatoInList.push(koTag);
+      } else {
+        impAltriMov += m.Importo;
+      }
+      const sign = m.Importo >= 0 ? '+' : '';
+      crono.push(`[${m.DataStr}] ${cat.toUpperCase()}: ${sign}${m.Importo.toFixed(2)}€ | ${refTag} | ${m.Descrizione}`);
+    }
+
+    const nStorniTot = nStornoSw + nStornoKo;
+    const impStorniTot = Math.round((impStornoSw + impStornoKo) * 100) / 100;
+    const saldoNetto = Math.round((impComm + impRiacc + impStornoSw + impStornoKo + impAltriMov) * 100) / 100;
+
+    let statoCiclo = 'Mai Pagato';
+    if (mList.length > 0) {
+      const hasCommOrRiacc = (nComm > 0 || nRiacc > 0);
+      if (nComm > 0 && nStorniTot === 0 && nRiacc === 0) {
+        statoCiclo = 'Pagato (Regolare)';
+      } else if (nRiacc > 0 && saldoNetto > 0) {
+        statoCiclo = 'Pagato, Stornato e Riaccreditato';
+      } else if (nStornoSw > 0 && nStornoKo === 0 && Math.abs(saldoNetto) < 0.001) {
+        statoCiclo = 'Stornato Switch Out (Saldo Zero)';
+      } else if (nStornoKo > 0 && nStornoSw === 0 && Math.abs(saldoNetto) < 0.001) {
+        statoCiclo = 'Stornato KO Post-Pagamento (Saldo Zero)';
+      } else if (hasCommOrRiacc && nStorniTot > 0 && saldoNetto > 0) {
+        statoCiclo = 'Pagato con Storno Parziale';
+      } else if (hasCommOrRiacc && nStorniTot > 0 && Math.abs(saldoNetto) < 0.001) {
+        statoCiclo = 'Pagato e Stornato a Saldo Zero';
+      } else if (saldoNetto < 0) {
+        statoCiclo = nStornoSw > 0 ? 'Solo Storno Switch Out' : 'Solo Storno KO';
+      } else {
+        statoCiclo = 'Movimenti Multipli';
+      }
+    }
+
+    const hasKoDopo = sf.toLowerCase().includes('ko') || macro.toLowerCase().includes('ko') || sc.toLowerCase().includes('rifiut');
+    const hasSwitchout = sf.toLowerCase().includes('switch out') || sf.toLowerCase().includes('switchout') || sf.toLowerCase().includes('cessat') || sf.toLowerCase().includes('disattivat') || macro.toLowerCase().includes('switch out') || macro.toLowerCase().includes('cessaz') || macro.toLowerCase().includes('disattivat') || Boolean(dtSw);
+    const daysActive = dtAtt ? Math.floor((refDate - dtAtt) / 86400000) : null;
+    const daysToSw = (dtAtt && dtSw) ? Math.floor((dtSw - dtAtt) / 86400000) : null;
+    const under180d = (daysActive !== null && daysActive >= 0 && daysActive < 180);
+    const isUnionClick = canale.toUpperCase() === 'UNION CLICK';
+
+    let pagatoStornabile = 'NO - Saldo <= 0€';
+    let rischioStorno = 'NON PAGATO / SALDO ZERO';
+    let motivoRischio = 'Nessun saldo positivo da stornare';
+    let rischioCategoria = 'ALTRO';
+    let importoRischio = 0;
+
+    if (saldoNetto > 0) {
+      if (hasKoDopo) {
+        pagatoStornabile = 'SI - KO Post-Pagamento';
+        rischioStorno = 'ALTO - Pagato ma KO / Rifiutato';
+        motivoRischio = `Saldo ${fmtEur(saldoNetto)} | KO/Rifiutato (${sf || macro}) | Canale ${canale}`;
+        rischioCategoria = 'ALTO';
+        importoRischio = saldoNetto;
+      } else if (isUnionClick) {
+        pagatoStornabile = 'NO - UNION CLICK (Esente Switch Out)';
+        rischioStorno = 'NULLO - UNION CLICK esente da storni Switch Out';
+        motivoRischio = `Canale UNION CLICK esente da storni Switch Out e nessun KO (Saldo ${fmtEur(saldoNetto)})`;
+        rischioCategoria = 'BASSO';
+      } else if (hasSwitchout) {
+        if (daysToSw !== null && daysToSw >= 180) {
+          pagatoStornabile = 'NO - Switch Out >=180gg (Fuori finestra)';
+          rischioStorno = 'BASSO - Switch Out oltre 180gg dall\'attivazione';
+          motivoRischio = `Switch Out dopo ${daysToSw} gg dall'attivazione (>=180gg)`;
+          rischioCategoria = 'BASSO';
+        } else {
+          pagatoStornabile = 'SI - Cessato / Switch Out (<180gg)';
+          rischioStorno = 'ALTO - Pagato ma Cessato / Switch Out (<180gg)';
+          const ggInfo = daysToSw !== null ? `dopo ${daysToSw} gg` : (meseSwitchout || macro);
+          motivoRischio = `Saldo ${fmtEur(saldoNetto)} | Cessazione/Switch Out (${ggInfo}) entro 180gg | Canale ${canale}`;
+          rischioCategoria = 'ALTO';
+          importoRischio = saldoNetto;
+        }
+      } else if (under180d) {
+        pagatoStornabile = 'NO - Attivo in fornitura (<180gg)';
+        rischioStorno = 'BASSO - Attivo in fornitura (<180gg)';
+        motivoRischio = `Attivo da ${daysActive} gg (<180gg), fornitura attiva senza Switch Out`;
+        rischioCategoria = 'BASSO';
+      } else {
+        pagatoStornabile = 'NO - Stabile (>=180gg)';
+        rischioStorno = 'BASSO - Pagato oltre 180gg / Nessun KO';
+        motivoRischio = `Attivo >=180gg (o N/D) e nessun KO/Switch-out | Canale ${canale}`;
+        rischioCategoria = 'BASSO';
+      }
+    } else {
+      if (nStorniTot > 0 && Math.abs(saldoNetto) < 0.001) {
+        rischioStorno = 'GIÀ STORNATO (Saldo 0€)';
+        motivoRischio = 'Commissione già azzerata da storno';
+      } else if (saldoNetto < 0) {
+        rischioStorno = 'GIÀ STORNATO (Saldo Negativo)';
+        motivoRischio = 'Saldo negativo per storno';
+      } else if (hasKoDopo || hasSwitchout) {
+        rischioStorno = 'NON PAGATO (KO / Switchout)';
+        motivoRischio = 'Non pagato e presente KO o Switch-out';
+      } else if (isPagabile) {
+        rischioStorno = 'DA INCASSARE (Pagabile)';
+        motivoRischio = 'Verificato e senza KO, non ancora pagato';
+      } else {
+        rischioStorno = 'NON PAGABILE (In attesa/KO)';
+        motivoRischio = 'Non verificato o con KO';
+      }
+    }
+
+    contracts.push({
+      rawRow: r,
+      Codice_Contratto: rawCode,
+      Codice_Match: primary,
+      Cliente: String(r['Cliente'] || '').trim(),
+      CF_PIVA: String(r['CF / PIVA'] || '').trim(),
+      POD_PDR: String(r['POD / PDR'] || '').trim(),
+      Fornitura: String(r['Fornitura (Luce / Gas)'] || '').trim(),
+      Agente: String(r['Agente'] || '').trim(),
+      Area_Manager: areaMgr,
+      Canale: canale,
+      Brand: brand,
+      Data_Inserimento: fmtDateTime(r['Data inserimento']),
+      Data_Verifica: fmtDateTime(r['Data verifica']),
+      Data_Attivazione: fmtDateTime(r['Data attivazione']),
+      Data_Switchout: fmtDateTime(r['Data Switchout']),
+      Regola_Storno_Canale: isUnionClick ? 'ESENTE SWITCH OUT (SI KO)' : 'STORNO 180GG SU SWITCH OUT + KO',
+      Mese_Firma: meseFirma,
+      Mese_Verifica: meseVerifica,
+      Mese_Switchout: meseSwitchout,
+      Stato_Contratto: sc,
+      Stato_Fornitura: sf,
+      Macro_Stato: macro,
+      Giorni_Attivazione: daysActive !== null ? daysActive : '',
+      Giorni_Att_Switchout: daysToSw !== null ? daysToSw : '',
+      Pagabile: isPagabile ? 'SI' : 'NO',
+      Stato_Ciclo: statoCiclo,
+      N_Comm: nComm,
+      Imp_Comm: Math.round(impComm * 100) / 100,
+      N_Riacc: nRiacc,
+      Imp_Riacc: Math.round(impRiacc * 100) / 100,
+      N_Storno_Sw: nStornoSw,
+      Imp_Storno_Sw: Math.round(impStornoSw * 100) / 100,
+      N_Storno_Ko: nStornoKo,
+      Imp_Storno_Ko: Math.round(impStornoKo * 100) / 100,
+      N_Storni: nStorniTot,
+      Imp_Storni: impStorniTot,
+      Saldo_Netto: saldoNetto,
+      Stornabile_Flag: pagatoStornabile.startsWith('SI -') ? 'SI' : 'NO',
+      Pagato_Stornabile: pagatoStornabile,
+      Rischio_Storno: rischioStorno,
+      Rischio_Cat: rischioCategoria,
+      Importo_Rischio: Math.round(importoRischio * 100) / 100,
+      Motivo_Rischio: motivoRischio,
+      Pagato_In: pagatoInList.join(' | ') || '-',
+      Stornato_In: stornatoInList.join(' | ') || '-',
+      Riaccreditato_In: riaccreditatoInList.join(' | ') || '-',
+      Documenti: docs.join(' | ') || '-',
+      Prelievi: prels.join(' | ') || '-',
+      Cronologia: crono.join(' || ') || 'Nessun movimento'
+    });
+  }
+
+  const enrichedMovs = allMovs.map(m => ({
+    ...m,
+    Mese_Switchout: swMap.get(m.COAS) || ''
+  }));
+
+  // Diffs vs previous snapshot
+  const diffs = [];
+  if (APP.prevSnapshot && APP.prevSnapshot.byCode) {
+    const prevMap = APP.prevSnapshot.byCode;
+    for (const c of contracts) {
+      const old = prevMap[c.Codice_Match];
+      if (!old) {
+        diffs.push({
+          Tipo: 'NUOVO_CONTRATTO',
+          Badge: '🆕 Nuovo Contratto',
+          BadgeClass: 'b-blue',
+          Codice: c.Codice_Contratto,
+          Cliente: c.Cliente,
+          Agente: c.Agente,
+          Canale: c.Canale,
+          Prima: 'Assente',
+          Ora: `Pagabile: ${c.Pagabile} | ${c.Stato_Ciclo} (${fmtEur(c.Saldo_Netto)})`,
+          Delta_EUR: c.Saldo_Netto
+        });
+      } else {
+        const deltaSaldo = Math.round((c.Saldo_Netto - old.Saldo_Netto) * 100) / 100;
+        const stateChanged = (old.Pagabile !== c.Pagabile) || (old.Stato_Ciclo !== c.Stato_Ciclo) || (old.Stato_Fornitura !== c.Stato_Fornitura);
+        if (deltaSaldo > 0) {
+          diffs.push({
+            Tipo: 'NUOVO_PAGAMENTO',
+            Badge: '💶 Nuovo Pagamento / Riaccredito',
+            BadgeClass: 'b-green',
+            Codice: c.Codice_Contratto,
+            Cliente: c.Cliente,
+            Agente: c.Agente,
+            Canale: c.Canale,
+            Prima: `${old.Stato_Ciclo} (${fmtEur(old.Saldo_Netto)})`,
+            Ora: `${c.Stato_Ciclo} (${fmtEur(c.Saldo_Netto)})`,
+            Delta_EUR: deltaSaldo
+          });
+        } else if (deltaSaldo < 0) {
+          diffs.push({
+            Tipo: 'NUOVO_STORNO',
+            Badge: '⚠️ Nuovo Storno',
+            BadgeClass: 'b-red',
+            Codice: c.Codice_Contratto,
+            Cliente: c.Cliente,
+            Agente: c.Agente,
+            Canale: c.Canale,
+            Prima: `${old.Stato_Ciclo} (${fmtEur(old.Saldo_Netto)})`,
+            Ora: `${c.Stato_Ciclo} (${fmtEur(c.Saldo_Netto)})`,
+            Delta_EUR: deltaSaldo
+          });
+        } else if (stateChanged) {
+          diffs.push({
+            Tipo: 'CAMBIO_STATO',
+            Badge: '🔄 Cambio Stato',
+            BadgeClass: 'b-amber',
+            Codice: c.Codice_Contratto,
+            Cliente: c.Cliente,
+            Agente: c.Agente,
+            Canale: c.Canale,
+            Prima: `Pag: ${old.Pagabile} | Forn: ${old.Stato_Fornitura || 'Vuoto'}`,
+            Ora: `Pag: ${c.Pagabile} | Forn: ${c.Stato_Fornitura || 'Vuoto'}`,
+            Delta_EUR: 0
+          });
+        }
+      }
+    }
+  }
+
+  // Inviti a Fatturare
+  const inviti = [];
+  for (const doc of sortedDocs) {
+    const rows = APP.prelieviByDoc[doc].movements;
+    let nComm = 0, nSt = 0, commLorde = 0, riacc = 0, anticipo = 0, swVal = 0, koTr = 0, koTi = 0, koQc = 0, recAnt = 0, netto = 0;
+    const verCounts = {}, firCounts = {}, swMonthMap = {};
+
+    for (const m of rows) {
+      netto += m.Importo;
+      if (m.Movimento.toLowerCase() === 'commissione') {
+        nComm++;
+        commLorde += m.Importo;
+        let mv = verMap.get(m.COAS);
+        if (!mv || mv === 'Non Verificato') {
+          const dtv = excelSerialToDate(m.DataVerifica);
+          mv = dtv ? fmtYM(dtv, null, null) : 'Non Verificato';
+        }
+        verCounts[mv] = (verCounts[mv] || 0) + 1;
+
+        let mf = firMap.get(m.COAS);
+        if (!mf) {
+          const dtd = excelSerialToDate(m.Data);
+          mf = dtd ? `${fmtYM(dtd, null, null)} (Prel.)` : 'Non in Estrazione';
+        }
+        firCounts[mf] = (firCounts[mf] || 0) + 1;
+      } else {
+        nSt++;
+        const low = m.Descrizione.toLowerCase();
+        if (low.includes('riaccredito') || (low.includes('recupero ko trader') && m.Importo > 0)) riacc += m.Importo;
+        else if (low.includes('anticipo provvigionale') && m.Importo > 0) anticipo += m.Importo;
+        else if (low.includes('recupero di') && low.includes('anticipo')) recAnt += m.Importo;
+        else if (low.includes('switchout') || low.includes('switch out')) {
+          swVal += m.Importo;
+          const msw = swMap.get(m.COAS) || 'Mese N/D';
+          swMonthMap[msw] = (swMonthMap[msw] || 0) + m.Importo;
+        }
+        else if (low.includes('ko trader')) koTr += m.Importo;
+        else if (low.includes('ko timoe')) koTi += m.Importo;
+        else if (low.includes('ko qc')) koQc += m.Importo;
+      }
+    }
+
+    const fmtCounts = obj => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} (${v})`).join(', ') || '-';
+    const swDett = Object.entries(swMonthMap).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `${k}: ${fmtEur(v)}`).join(' | ') || '-';
+
+    inviti.push({
+      Documento: doc,
+      Prelievo: APP.prelieviByDoc[doc].prelievo,
+      File: APP.prelieviByDoc[doc].fileName,
+      Mesi_Verifica: fmtCounts(verCounts),
+      Mesi_Firma: fmtCounts(firCounts),
+      N_Comm: nComm,
+      N_Storni: nSt,
+      Comm_Lorde: commLorde,
+      Riaccrediti: riacc,
+      Anticipo_LOI: anticipo,
+      Storno_Switchout: swVal,
+      Dettaglio_Switchout: swDett,
+      Storno_KO_Trader: koTr,
+      Storno_KO_Timoe: koTi,
+      Storno_KO_QC: koQc,
+      Storno_KO_Totale: koTr + koTi + koQc,
+      Recupero_Anticipo: recAnt,
+      Netto_Fattura: netto
+    });
+  }
+
+  // Canali
+  const chMap = new Map();
+  for (const c of contracts) {
+    const k = c.Canale || 'Non Valorizzato';
+    if (!chMap.has(k)) chMap.set(k, []);
+    chMap.get(k).push(c);
+  }
+  const canali = [];
+  for (const [ch, list] of chMap.entries()) {
+    const pos = list.filter(x => x.Saldo_Netto > 0);
+    const sPos = pos.reduce((s, x) => s + x.Saldo_Netto, 0);
+    const sAlto = pos.filter(x => x.Rischio_Cat === 'ALTO').reduce((s, x) => s + x.Importo_Rischio, 0);
+    const sMedio = pos.filter(x => x.Pagato_Stornabile === 'NO - Attivo in fornitura (<180gg)').reduce((s, x) => s + x.Saldo_Netto, 0);
+    const totSt = sAlto;
+    canali.push({
+      Canale: ch,
+      Regola: ch.toUpperCase() === 'UNION CLICK' ? 'Esente Switch Out (Sì KO)' : 'Storno 180gg su Switch Out + KO',
+      N_Pos: pos.length,
+      Saldo_Pos: sPos,
+      Storn_Alto: sAlto,
+      Storn_Medio: sMedio,
+      Tot_Stornabile: totSt,
+      Prev_Netta: sPos - totSt
+    });
+  }
+  canali.sort((a, b) => b.Saldo_Pos - a.Saldo_Pos);
+
+  // Stato Ciclo Pagamento summary (with Switch Out vs KO Post-Pagamento & Riaccrediti)
+  const cicloMap = new Map();
+  for (const c of contracts) {
+    if (!cicloMap.has(c.Stato_Ciclo)) {
+      cicloMap.set(c.Stato_Ciclo, { Stato_Ciclo: c.Stato_Ciclo, Tot: 0, Pagabili: 0, Comm: 0, Riacc: 0, StornoSw: 0, StornoKo: 0, Saldo: 0 });
+    }
+    const rowC = cicloMap.get(c.Stato_Ciclo);
+    rowC.Tot++;
+    if (c.Pagabile === 'SI') rowC.Pagabili++;
+    rowC.Comm += c.Imp_Comm;
+    rowC.Riacc += c.Imp_Riacc;
+    rowC.StornoSw += c.Imp_Storno_Sw;
+    rowC.StornoKo += c.Imp_Storno_Ko;
+    rowC.Saldo += c.Saldo_Netto;
+  }
+  const cicloSummary = Array.from(cicloMap.values()).sort((a, b) => b.Tot - a.Tot);
+
+  function buildBilancio(key) {
+    const gMap = new Map();
+    for (const c of contracts) {
+      const k = c[key] || 'Non Valorizzato';
+      if (!gMap.has(k)) gMap.set(k, []);
+      gMap.get(k).push(c);
+    }
+    const keys = Array.from(gMap.keys()).sort((a, b) => {
+      if (a.startsWith('Non ')) return 1;
+      if (b.startsWith('Non ')) return -1;
+      return a.localeCompare(b);
+    });
+    return keys.map(k => {
+      const list = gMap.get(k);
+      const saldo = list.reduce((s, x) => s + x.Saldo_Netto, 0);
+      const stAlto = list.filter(x => x.Rischio_Cat === 'ALTO').reduce((s, x) => s + x.Importo_Rischio, 0);
+      const stMedio = list.filter(x => x.Pagato_Stornabile === 'NO - Attivo in fornitura (<180gg)').reduce((s, x) => s + x.Saldo_Netto, 0);
+      return {
+        Mese: k,
+        Tot: list.length,
+        Pagabili: list.filter(x => x.Pagabile === 'SI').length,
+        Regolari: list.filter(x => x.Stato_Ciclo === 'Pagato (Regolare)').length,
+        Riaccreditati: list.filter(x => x.N_Riacc > 0).length,
+        Pagabili_Mai_Pagati: list.filter(x => x.Pagabile === 'SI' && x.Stato_Ciclo === 'Mai Pagato').length,
+        Comm: list.reduce((s, x) => s + x.Imp_Comm, 0),
+        Riacc_EUR: list.reduce((s, x) => s + x.Imp_Riacc, 0),
+        Storno_Sw_EUR: list.reduce((s, x) => s + x.Imp_Storno_Sw, 0),
+        Storno_Ko_EUR: list.reduce((s, x) => s + x.Imp_Storno_Ko, 0),
+        Saldo: saldo,
+        Storn_Alto: stAlto,
+        Storn_Medio: stMedio,
+        Tot_Stornabile: stAlto,
+        Prev_Netta: saldo - stAlto
+      };
+    });
+  }
+
+  APP.contracts = contracts;
+  APP.filtered = contracts;
+  APP.estFiltered = contracts;
+  APP.allMovements = enrichedMovs;
+  APP.filteredMovs = enrichedMovs;
+  APP.diffs = diffs;
+  APP.inviti = inviti;
+  APP.canali = canali;
+  APP.cicloSummary = cicloSummary;
+  APP.bilVerifica = buildBilancio('Mese_Verifica');
+  APP.bilFirma = buildBilancio('Mese_Firma');
+
+  renderDashboard();
+  renderEstrazioneFullPage();
+}
+
+function updateWizardUI() {
+  const s1 = document.getElementById('cardStep1');
+  const s2 = document.getElementById('cardStep2');
+  const pills = document.getElementById('memPills');
+  const docCount = Object.keys(APP.prelieviByDoc).length;
+
+  if (APP.estrazione) {
+    s1.classList.remove('active-step');
+    s1.classList.add('done-step');
+    document.getElementById('badgeStep1').textContent = `Step 1 • Aggiornata al ${APP.estrazione.updateDateIT} ✅`;
+    document.getElementById('infoStep1').textContent = `In memoria: ${APP.estrazione.fileName} (Agg. ${APP.estrazione.updateDateIT} • ${fmtInt(APP.estrazione.rows.length)} contratti)`;
+
+    s2.classList.remove('locked');
+    if (docCount === 0) {
+      s2.classList.add('active-step');
+    } else {
+      s2.classList.remove('active-step');
+      s2.classList.add('done-step');
+      document.getElementById('badgeStep2').textContent = `Step 2 • ${docCount} Prelievi in Memoria ✅`;
+    }
+    const totMov = Object.values(APP.prelieviByDoc).reduce((s, x) => s + x.movements.length, 0);
+    document.getElementById('infoStep2').textContent = docCount > 0 ? `In memoria: ${docCount} documenti (${fmtInt(totMov)} movimenti)` : '';
+
+    pills.innerHTML = `
+      <span class="pill ok">📅 Estrazione al ${APP.estrazione.updateDateIT} (${fmtInt(APP.estrazione.rows.length)} contratti)</span>
+      <span class="pill ${docCount>0?'ok':'warn'}">🧾 Prelievi salvati: ${docCount}</span>
+      ${APP.prevSnapshot ? `<span class="pill info">🕒 Confronto vs ${APP.prevSnapshot.estDateIT ? 'Est. '+APP.prevSnapshot.estDateIT : APP.prevSnapshot.savedAt}</span>` : ''}
+    `;
+    document.getElementById('btnExport').classList.remove('hidden');
+  } else {
+    s1.classList.add('active-step');
+    s1.classList.remove('done-step');
+    s2.classList.add('locked');
+    s2.classList.remove('done-step', 'active-step');
+    pills.innerHTML = `<span class="pill">Memoria locale vuota — vai su "Analisi &amp; Inserisci Nuovi Dati"</span>`;
+    document.getElementById('btnExport').classList.add('hidden');
+  }
+}
+
+// ==================== PAGE B: ESTRAZIONE TOTALE FULL RENDER ====================
+const EST_COLUMNS = [
+  { key: 'Codice_Contratto', label: 'Codice Contratto', type: 'text' },
+  { key: 'Cliente', label: 'Cliente', type: 'text' },
+  { key: 'CF_PIVA', label: 'CF / PIVA', type: 'text' },
+  { key: 'POD_PDR', label: 'POD / PDR', type: 'text' },
+  { key: 'Fornitura', label: 'Fornitura', type: 'text' },
+  { key: 'Canale', label: 'Canale', type: 'text' },
+  { key: 'Brand', label: 'Brand', type: 'text' },
+  { key: 'Agente', label: 'Agente', type: 'text' },
+  { key: 'Area_Manager', label: 'Area Manager', type: 'text' },
+  { key: 'Data_Inserimento', label: 'Data Ins.', type: 'center' },
+  { key: 'Mese_Firma', label: 'Mese Firma', type: 'center' },
+  { key: 'Data_Verifica', label: 'Data Verif.', type: 'center' },
+  { key: 'Mese_Verifica', label: 'Mese Verif.', type: 'center' },
+  { key: 'Data_Attivazione', label: 'Data Attiv.', type: 'center' },
+  { key: 'Data_Switchout', label: 'Data Switch Out', type: 'center' },
+  { key: 'Stato_Contratto', label: 'Stato Contratto', type: 'text' },
+  { key: 'Stato_Fornitura', label: 'Stato Fornitura', type: 'text' },
+  { key: 'Macro_Stato', label: 'Macro Stato', type: 'text' },
+  { key: 'Pagabile', label: 'Pagabile (SI/NO)', type: 'badge_yn' },
+  { key: 'Stornabile_Flag', label: 'Stornabile (SI/NO)', type: 'badge_storn_yn' },
+  { key: 'Stato_Ciclo', label: 'Stato Ciclo Pagamento', type: 'text' },
+  { key: 'Pagato_In', label: 'Pagato in', type: 'text' },
+  { key: 'Stornato_In', label: 'Stornato in', type: 'text' },
+  { key: 'Riaccreditato_In', label: 'Riaccreditato in', type: 'text' },
+  { key: 'Imp_Comm', label: 'Commissioni (€)', type: 'eur' },
+  { key: 'Imp_Riacc', label: 'Riaccrediti (€)', type: 'eur_purple' },
+  { key: 'Imp_Storno_Sw', label: 'Storni Switch Out (€)', type: 'eur_amber' },
+  { key: 'Imp_Storno_Ko', label: 'Storni KO Post-Pag. (€)', type: 'eur_red' },
+  { key: 'Saldo_Netto', label: 'Saldo Netto (€)', type: 'eur_bold' },
+  { key: 'Pagato_Stornabile', label: 'Dettaglio Stornabilità', type: 'badge_detail' },
+  { key: 'Cronologia', label: 'Cronologia Movimenti', type: 'crono' }
+];
+
+function renderEstrazioneFullPage() {
+  const emptyEl = document.getElementById('estEmptyNotice');
+  const contentEl = document.getElementById('estFullContent');
+  if (!APP.estrazione || !APP.contracts || APP.contracts.length === 0) {
+    emptyEl.classList.remove('hidden');
+    contentEl.classList.add('hidden');
+    return;
+  }
+  emptyEl.classList.add('hidden');
+  contentEl.classList.remove('hidden');
+
+  const c = APP.contracts;
+  document.getElementById('estPageSubtitle').textContent = `File: ${APP.estrazione.fileName} (Agg. ${APP.estrazione.updateDateIT}) • ${fmtInt(c.length)} pratiche totali con tutti i campi filtrabili`;
+
+  const totComm = c.reduce((s, x) => s + x.Imp_Comm, 0);
+  const totRiacc = c.reduce((s, x) => s + x.Imp_Riacc, 0);
+  const totSw = c.reduce((s, x) => s + x.Imp_Storno_Sw, 0);
+  const totKo = c.reduce((s, x) => s + x.Imp_Storno_Ko, 0);
+  const totSaldo = c.reduce((s, x) => s + x.Saldo_Netto, 0);
+  const pagMai = c.filter(x => x.Pagabile === 'SI' && x.Stato_Ciclo === 'Mai Pagato').length;
+
+  document.getElementById('estKpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="lbl">Righe Estrazione</div><div class="val">${fmtInt(c.length)}</div><div class="delta">Pagabili SI: ${fmtInt(c.filter(x=>x.Pagabile==='SI').length)}</div></div>
+    <div class="kpi-card blue eur-kpi"><div class="lbl">Commissioni Pagate</div><div class="val">${fmtEur(totComm)}</div><div class="delta">${fmtInt(c.filter(x=>x.N_Comm>0).length)} pratiche pagate</div></div>
+    <div class="kpi-card purple eur-kpi"><div class="lbl">Riaccrediti</div><div class="val">${fmtEur(totRiacc)}</div><div class="delta">${fmtInt(c.filter(x=>x.N_Riacc>0).length)} pratiche riaccreditate</div></div>
+    <div class="kpi-card amber eur-kpi"><div class="lbl">Storni Switch Out</div><div class="val">${fmtEur(totSw)}</div><div class="delta">${fmtInt(c.filter(x=>x.N_Storno_Sw>0).length)} pratiche cessate</div></div>
+    <div class="kpi-card red eur-kpi"><div class="lbl">Storni KO Post-Pag.</div><div class="val">${fmtEur(totKo)}</div><div class="delta">${fmtInt(c.filter(x=>x.N_Storno_Ko>0).length)} pratiche KO</div></div>
+    <div class="kpi-card green eur-kpi"><div class="lbl">Saldo Netto Contratti</div><div class="val">${fmtEur(totSaldo)}</div><div class="delta">Pagabili mai pagati: ${fmtInt(pagMai)}</div></div>
+  `;
+
+  populateSelect('efCanale', 'Canale: Tutti', [...new Set(c.map(x => x.Canale).filter(Boolean))].sort());
+  populateSelect('efCiclo', 'Stato Pagamento: Tutti', [...new Set(c.map(x => x.Stato_Ciclo))].sort());
+
+  APP.estColFilters = APP.estColFilters || {};
+  APP.estPage = 1;
+  buildEstTableShell();
+  applyEstFilters();
+}
+
+function buildEstTableShell() {
+  const wrap = document.getElementById('estFullTableWrap');
+  let h = `<table><thead><tr><th>Scheda</th>`;
+  for (const col of EST_COLUMNS) {
+    const alignCls = col.type.startsWith('eur') ? ' class="num"' : (col.type.startsWith('center') || col.type.startsWith('badge_') ? ' class="center"' : '');
+    h += `<th${alignCls}>${col.label}</th>`;
+  }
+  h += `</tr><tr class="col-filter-row"><th></th>`;
+  for (const col of EST_COLUMNS) {
+    const savedVal = (APP.estColFilters && APP.estColFilters[col.key]) ? APP.estColFilters[col.key] : '';
+    if (col.key === 'Pagabile' || col.key === 'Stornabile_Flag') {
+      h += `<th><select class="col-flt" data-col="${col.key}" onchange="onEstColFilter(this)">
+        <option value="">Tutti</option>
+        <option value="SI" ${savedVal==='SI'?'selected':''}>SI</option>
+        <option value="NO" ${savedVal==='NO'?'selected':''}>NO</option>
+      </select></th>`;
+    } else {
+      h += `<th><input type="text" class="col-flt" data-col="${col.key}" value="${savedVal.replace(/"/g,'&quot;')}" placeholder="Filtra..." oninput="onEstColFilter(this)"></th>`;
+    }
+  }
+  h += `</tr></thead><tbody id="estFullTbody"></tbody></table>`;
+  wrap.innerHTML = h;
+}
+
+function onEstColFilter(el) {
+  APP.estColFilters[el.dataset.col] = el.value;
+  applyEstFilters();
+}
+
+function changeEstPageSize(val) {
+  APP.estPageSize = val === 'ALL' ? 'ALL' : parseInt(val, 10);
+  APP.estPage = 1;
+  renderEstrazioneRows();
+}
+
+function resetEstFilters() {
+  document.getElementById('efSearch').value = '';
+  document.getElementById('efCanale').value = '';
+  document.getElementById('efPagabile').value = '';
+  document.getElementById('efStornabileFlag').value = '';
+  document.getElementById('efCiclo').value = '';
+  document.getElementById('efTipoStorno').value = '';
+  APP.estColFilters = {};
+  document.querySelectorAll('#estFullTableWrap .col-flt').forEach(el => { el.value = ''; });
+  applyEstFilters();
+}
+
+function matchAllFields(r, q) {
+  if (!q) return true;
+  for (const col of EST_COLUMNS) {
+    const v = String(r[col.key] ?? '').toLowerCase();
+    if (v.includes(q)) return true;
+  }
+  const extra = `${r.Codice_Match || ''} ${r.Documenti || ''} ${r.Prelievi || ''} ${r.Motivo_Rischio || ''}`.toLowerCase();
+  return extra.includes(q);
+}
+
+function applyEstFilters() {
+  const q = document.getElementById('efSearch').value.trim().toLowerCase();
+  const fCh = document.getElementById('efCanale').value;
+  const fPag = document.getElementById('efPagabile').value;
+  const fStFlag = document.getElementById('efStornabileFlag').value;
+  const fCic = document.getElementById('efCiclo').value;
+  const fStTipo = document.getElementById('efTipoStorno').value;
+  const colFilters = APP.estColFilters || {};
+
+  // Ricerca sempre sull'INTERO elenco APP.contracts (non solo sulla pagina visualizzata)
+  APP.estFiltered = APP.contracts.filter(r => {
+    if (fCh && r.Canale !== fCh) return false;
+    if (fPag && r.Pagabile !== fPag) return false;
+    if (fStFlag && r.Stornabile_Flag !== fStFlag) return false;
+    if (fCic && r.Stato_Ciclo !== fCic) return false;
+    if (fStTipo === 'HAS_PAG' && r.N_Comm === 0) return false;
+    if (fStTipo === 'HAS_SW' && r.N_Storno_Sw === 0) return false;
+    if (fStTipo === 'HAS_KO' && r.N_Storno_Ko === 0) return false;
+    if (fStTipo === 'HAS_RIACC' && r.N_Riacc === 0) return false;
+
+    for (const [k, fValRaw] of Object.entries(colFilters)) {
+      const fVal = String(fValRaw || '').trim().toLowerCase();
+      if (!fVal) continue;
+      const cellVal = String(r[k] ?? '').toLowerCase();
+      if (k === 'Pagabile' || k === 'Stornabile_Flag') {
+        if (cellVal !== fVal) return false;
+      } else if (!cellVal.includes(fVal)) {
+        return false;
+      }
+    }
+
+    if (!matchAllFields(r, q)) return false;
+    return true;
+  });
+  APP.estPage = 1;
+  renderEstrazioneRows();
+}
+
+function renderCellByType(r, col) {
+  const val = r[col.key];
+  switch (col.type) {
+    case 'center':
+      return `<td class="center">${val || '-'}</td>`;
+    case 'badge_yn':
+      return `<td class="center"><span class="badge ${val==='SI'?'b-green':'b-red'}">${val}</span></td>`;
+    case 'badge_storn_yn':
+      return `<td class="center"><span class="badge ${val==='SI'?'b-red':'b-green'}">${val}</span></td>`;
+    case 'badge_detail': {
+      let cls = 'b-gray';
+      if (String(val).startsWith('SI -')) cls = 'b-red';
+      else if (String(val).startsWith('NO - UNION') || String(val).startsWith('NO - Stabile') || String(val).startsWith('NO - Attivo')) cls = 'b-green';
+      return `<td><span class="badge ${cls}">${val}</span></td>`;
+    }
+    case 'eur':
+      return `<td class="num">${fmtEur(val)}</td>`;
+    case 'eur_bold':
+      return `<td class="num"><strong>${fmtEur(val)}</strong></td>`;
+    case 'eur_purple':
+      return `<td class="num" style="color:${val>0?'var(--purple)':'inherit'}">${fmtEur(val)}</td>`;
+    case 'eur_amber':
+      return `<td class="num" style="color:${val<0?'var(--amber)':'inherit'}">${fmtEur(val)}</td>`;
+    case 'eur_red':
+      return `<td class="num" style="color:${val<0?'var(--red)':'inherit'}">${fmtEur(val)}</td>`;
+    case 'crono':
+      return `<td style="min-width:260px;font-size:0.74rem;color:var(--text-muted)">${val}</td>`;
+    default: {
+      if (col.key === 'Codice_Contratto' || col.key === 'Stato_Ciclo') return `<td><strong>${val || '-'}</strong></td>`;
+      if (col.key === 'Pagato_In') return `<td style="min-width:190px;font-size:0.76rem;color:${val!=='-'?'var(--green)':'var(--text-muted)'}">${val}</td>`;
+      if (col.key === 'Stornato_In') return `<td style="min-width:190px;font-size:0.76rem;color:${val!=='-'?'var(--red)':'var(--text-muted)'}">${val}</td>`;
+      if (col.key === 'Riaccreditato_In') return `<td style="min-width:190px;font-size:0.76rem;color:${val!=='-'?'var(--purple)':'var(--text-muted)'}">${val}</td>`;
+      return `<td>${val || '-'}</td>`;
+    }
+  }
+}
+
+function renderEstrazioneRows() {
+  const tbody = document.getElementById('estFullTbody');
+  if (!tbody) return;
+  const list = APP.estFiltered || [];
+  const total = list.length;
+  const pageSize = [10, 50, 100].includes(Number(APP.estPageSize)) ? Number(APP.estPageSize) : 50;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (APP.estPage > totalPages) APP.estPage = totalPages;
+  const start = (APP.estPage - 1) * pageSize;
+  const slice = list.slice(start, start + pageSize);
+
+  const chunks = new Array(slice.length);
+  for (let i = 0; i < slice.length; i++) {
+    const r = slice[i];
+    let rowHtml = `<tr><td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.73rem" onclick="openContractModal('${r.Codice_Match}')">👁️</button></td>`;
+    for (let j = 0; j < EST_COLUMNS.length; j++) {
+      rowHtml += renderCellByType(r, EST_COLUMNS[j]);
+    }
+    rowHtml += `</tr>`;
+    chunks[i] = rowHtml;
+  }
+  tbody.innerHTML = chunks.join('');
+
+  document.getElementById('estPaginationBar').innerHTML = `
+    <div>Visualizzate <strong>${total === 0 ? 0 : fmtInt(start + 1)}–${fmtInt(Math.min(start + slice.length, total))}</strong> su <strong>${fmtInt(total)}</strong> pratiche trovate (totale archivio: ${fmtInt(APP.contracts.length)})</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-outline" ${APP.estPage<=1?'disabled':''} onclick="APP.estPage--;renderEstrazioneRows()">← Indietro</button>
+      <span>Pagina ${APP.estPage} / ${totalPages}</span>
+      <button class="btn btn-outline" ${APP.estPage>=totalPages?'disabled':''} onclick="APP.estPage++;renderEstrazioneRows()">Avanti →</button>
+    </div>
+  `;
+}
+
+// ==================== PAGE C: DASHBOARD RENDER ====================
+function renderDashboard() {
+  document.getElementById('dashboard').classList.remove('hidden');
+
+  const c = APP.contracts;
+  const totC = c.length;
+  const pagabili = c.filter(x => x.Pagabile === 'SI').length;
+  const pagMaiPagati = c.filter(x => x.Pagabile === 'SI' && x.Stato_Ciclo === 'Mai Pagato').length;
+  const saldoPos = c.filter(x => x.Saldo_Netto > 0).reduce((s, x) => s + x.Saldo_Netto, 0);
+  const totStornabile = c.reduce((s, x) => s + x.Importo_Rischio, 0);
+  const prevNetta = saldoPos - totStornabile;
+
+  const pk = APP.prevSnapshot ? APP.prevSnapshot.kpi : null;
+  const deltaStr = (curr, prev, isEur = false) => {
+    if (!pk) return `Estrazione del ${APP.estrazione.updateDateIT}`;
+    const d = curr - prev;
+    if (Math.abs(d) < 0.001) return 'Invariato rispetto a prima';
+    return (d > 0 ? '▲ +' : '▼ ') + (isEur ? fmtEur(d) : fmtInt(d)) + ' vs prima';
+  };
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="lbl">Totale Contratti</div><div class="val">${fmtInt(totC)}</div><div class="delta">${deltaStr(totC, pk?.totContracts)}</div></div>
+    <div class="kpi-card blue"><div class="lbl">Pagabili (Verif. No KO)</div><div class="val">${fmtInt(pagabili)}</div><div class="delta">${deltaStr(pagabili, pk?.pagabili)}</div></div>
+    <div class="kpi-card amber"><div class="lbl">Pagabili Mai Pagati</div><div class="val">${fmtInt(pagMaiPagati)}</div><div class="delta">${deltaStr(pagMaiPagati, pk?.pagabiliMaiPagati)}</div></div>
+    <div class="kpi-card blue eur-kpi"><div class="lbl">Saldo Positivo Pagato</div><div class="val">${fmtEur(saldoPos)}</div><div class="delta">${deltaStr(saldoPos, pk?.saldoPos, true)}</div></div>
+    <div class="kpi-card red eur-kpi"><div class="lbl">Pagato Stornabile</div><div class="val">${fmtEur(totStornabile)}</div><div class="delta">${deltaStr(totStornabile, pk?.stornabile, true)}</div></div>
+    <div class="kpi-card green eur-kpi"><div class="lbl">Previsione Netta</div><div class="val">${fmtEur(prevNetta)}</div><div class="delta">${deltaStr(prevNetta, pk?.prevNetta, true)}</div></div>
+  `;
+
+  const nNuoviContr = APP.diffs.filter(x => x.Tipo === 'NUOVO_CONTRATTO').length;
+  const listNuoviPag = APP.diffs.filter(x => x.Tipo === 'NUOVO_PAGAMENTO');
+  const listNuoviSt = APP.diffs.filter(x => x.Tipo === 'NUOVO_STORNO');
+  const nCambiStato = APP.diffs.filter(x => x.Tipo === 'CAMBIO_STATO').length;
+  const sumNuoviPag = listNuoviPag.reduce((s, x) => s + x.Delta_EUR, 0);
+  const sumNuoviSt = listNuoviSt.reduce((s, x) => s + x.Delta_EUR, 0);
+
+  if (!APP.prevSnapshot) {
+    document.getElementById('diffSummaryBox').innerHTML = `
+      <div class="diff-item" style="grid-column:1/-1">
+        <div class="d-title">Stato Confronto</div>
+        <div style="font-size:0.86rem;color:var(--text-muted)">Questo è il primo salvataggio in memoria (Estrazione aggiornata al <strong>${APP.estrazione.updateDateIT}</strong>). Al prossimo aggiornamento dell'estrazione o dei prelievi vedrai qui in automatico tutte le nuove pratiche aggiunte, i cambi di stato e i nuovi pagamenti/storni rispetto al ${APP.estrazione.updateDateIT}.</div>
+      </div>`;
+  } else {
+    document.getElementById('diffSummaryBox').innerHTML = `
+      <div class="diff-item" style="grid-column:1/-1;background:linear-gradient(90deg,rgba(56,189,248,0.14),rgba(168,85,247,0.12));border-color:rgba(99,102,241,0.35)">
+        <div class="d-title">📅 Confronto Versioni Estrazione</div>
+        <div style="font-size:0.9rem;color:#0f172a">Stai confrontando l'estrazione del <strong>${APP.prevSnapshot.estDateIT || 'precedente'}</strong> con quella aggiornata al <strong>${APP.estrazione.updateDateIT}</strong></div>
+      </div>
+      <div class="diff-item"><div class="d-title">🆕 Nuovi Contratti in Estrazione</div><div class="d-num" style="color:var(--accent)">+${fmtInt(nNuoviContr)}</div></div>
+      <div class="diff-item"><div class="d-title">💶 Nuovi Pagamenti / Riaccrediti (${fmtInt(listNuoviPag.length)})</div><div class="d-num" style="color:var(--green)">+${fmtEur(sumNuoviPag)}</div></div>
+      <div class="diff-item"><div class="d-title">⚠️ Nuovi Storni (${fmtInt(listNuoviSt.length)} contr.)</div><div class="d-num" style="color:var(--red)">${fmtEur(sumNuoviSt)}</div></div>
+      <div class="diff-item"><div class="d-title">🔄 Cambi Stato / Fornitura</div><div class="d-num" style="color:var(--amber)">${fmtInt(nCambiStato)}</div></div>
+    `;
+  }
+  renderDiffTable();
+
+  // Canali table
+  let chHtml = `<table><thead><tr>
+    <th>Canale</th><th>Regola Storno</th><th class="num">Contratti &gt;0€</th>
+    <th class="num">Saldo Positivo</th><th class="num">Stornabile (KO / Switch Out &lt;180gg)</th>
+    <th class="num">In Finestra &lt;180gg (Attivi)</th><th class="num">Tot. Stornabile</th><th class="num">Previsione Netta</th>
+  </tr></thead><tbody>`;
+  let chTotN = 0, chTotPos = 0, chTotAlto = 0, chTotMed = 0, chTotSt = 0, chTotPrev = 0;
+  for (const r of APP.canali) {
+    chTotN += r.N_Pos; chTotPos += r.Saldo_Pos; chTotAlto += r.Storn_Alto; chTotMed += r.Storn_Medio; chTotSt += r.Tot_Stornabile; chTotPrev += r.Prev_Netta;
+    chHtml += `<tr>
+      <td><strong>${r.Canale}</strong></td>
+      <td><span class="badge ${r.Canale.toUpperCase()==='UNION CLICK'?'b-green':'b-blue'}">${r.Regola}</span></td>
+      <td class="num">${fmtInt(r.N_Pos)}</td>
+      <td class="num">${fmtEur(r.Saldo_Pos)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storn_Alto)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.Storn_Medio)}</td>
+      <td class="num" style="color:var(--red)"><strong>${fmtEur(r.Tot_Stornabile)}</strong></td>
+      <td class="num" style="color:var(--green)"><strong>${fmtEur(r.Prev_Netta)}</strong></td>
+    </tr>`;
+  }
+  chHtml += `<tr style="background:linear-gradient(90deg,#e0f2fe,#eef2ff);font-weight:700">
+    <td colspan="2">TOTALE CANALI</td>
+    <td class="num">${fmtInt(chTotN)}</td>
+    <td class="num">${fmtEur(chTotPos)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(chTotAlto)}</td>
+    <td class="num" style="color:var(--amber)">${fmtEur(chTotMed)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(chTotSt)}</td>
+    <td class="num" style="color:var(--green)">${fmtEur(chTotPrev)}</td>
+  </tr></tbody></table>`;
+  document.getElementById('canaliTableWrap').innerHTML = chHtml;
+
+  // Stato Ciclo Pagamento table (separated Switch Out vs KO vs Riaccrediti)
+  let cicHtml = `<table><thead><tr>
+    <th>Stato Ciclo Pagamento</th><th class="num">Tot. Contratti</th><th class="num">Di cui Pagabili</th>
+    <th class="num">Commissioni (€)</th><th class="num">Riaccrediti (€)</th>
+    <th class="num">Storni Switch Out (€)</th><th class="num">Storni KO Post-Pag. (€)</th>
+    <th class="num">Saldo Netto (€)</th>
+  </tr></thead><tbody>`;
+  let cicTot = 0, cicPag = 0, cicComm = 0, cicRiacc = 0, cicSw = 0, cicKo = 0, cicSal = 0;
+  for (const r of APP.cicloSummary) {
+    cicTot += r.Tot; cicPag += r.Pagabili; cicComm += r.Comm; cicRiacc += r.Riacc;
+    cicSw += r.StornoSw; cicKo += r.StornoKo; cicSal += r.Saldo;
+    cicHtml += `<tr>
+      <td><strong>${r.Stato_Ciclo}</strong></td>
+      <td class="num">${fmtInt(r.Tot)}</td>
+      <td class="num">${fmtInt(r.Pagabili)}</td>
+      <td class="num">${fmtEur(r.Comm)}</td>
+      <td class="num" style="color:var(--purple)">${fmtEur(r.Riacc)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.StornoSw)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.StornoKo)}</td>
+      <td class="num"><strong>${fmtEur(r.Saldo)}</strong></td>
+    </tr>`;
+  }
+  cicHtml += `<tr style="background:linear-gradient(90deg,#e0f2fe,#eef2ff);font-weight:700">
+    <td>TOTALE ESTRAZIONE</td>
+    <td class="num">${fmtInt(cicTot)}</td>
+    <td class="num">${fmtInt(cicPag)}</td>
+    <td class="num">${fmtEur(cicComm)}</td>
+    <td class="num" style="color:var(--purple)">${fmtEur(cicRiacc)}</td>
+    <td class="num" style="color:var(--amber)">${fmtEur(cicSw)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(cicKo)}</td>
+    <td class="num">${fmtEur(cicSal)}</td>
+  </tr></tbody></table>`;
+  document.getElementById('cicloSummaryTableWrap').innerHTML = cicHtml;
+
+  // Inviti table
+  let invHtml = `<table><thead><tr>
+    <th>Documento</th><th>Prelievo</th><th>File Origine</th><th>Mesi Verifica Comm. (Tutti)</th><th>Mesi Firma Comm. (Tutti)</th>
+    <th class="num">N. Comm.</th><th class="num">N. Storni</th><th class="num">Comm. Lorde</th>
+    <th class="num">Riaccrediti</th><th class="num">Anticipo LOI</th>
+    <th class="num">Storno Switch-out</th><th>Dettaglio Switch-out per Mese</th>
+    <th class="num">Storno KO Trader</th><th class="num">Storno KO Timoe</th><th class="num">Storno KO QC</th>
+    <th class="num">Recupero Anticipo</th><th class="num">Netto Fattura</th>
+  </tr></thead><tbody>`;
+  let tComm = 0, tSt = 0, tLorde = 0, tRiacc = 0, tAnt = 0, tSw = 0, tKoTr = 0, tKoTi = 0, tKoQc = 0, tRec = 0, totNetto = 0;
+  for (const r of APP.inviti) {
+    tComm += r.N_Comm; tSt += r.N_Storni; tLorde += r.Comm_Lorde; tRiacc += r.Riaccrediti;
+    tAnt += r.Anticipo_LOI; tSw += r.Storno_Switchout; tKoTr += r.Storno_KO_Trader;
+    tKoTi += r.Storno_KO_Timoe; tKoQc += r.Storno_KO_QC; tRec += r.Recupero_Anticipo; totNetto += r.Netto_Fattura;
+    invHtml += `<tr>
+      <td><strong>${r.Documento}</strong></td>
+      <td>${r.Prelievo}</td>
+      <td style="font-size:0.75rem;color:var(--text-muted)">${r.File}</td>
+      <td style="min-width:190px">${r.Mesi_Verifica}</td>
+      <td style="min-width:190px">${r.Mesi_Firma}</td>
+      <td class="num">${fmtInt(r.N_Comm)}</td>
+      <td class="num">${fmtInt(r.N_Storni)}</td>
+      <td class="num">${fmtEur(r.Comm_Lorde)}</td>
+      <td class="num" style="color:var(--purple)">${fmtEur(r.Riaccrediti)}</td>
+      <td class="num">${fmtEur(r.Anticipo_LOI)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.Storno_Switchout)}</td>
+      <td style="min-width:180px">${r.Dettaglio_Switchout}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storno_KO_Trader)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storno_KO_Timoe)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storno_KO_QC)}</td>
+      <td class="num">${fmtEur(r.Recupero_Anticipo)}</td>
+      <td class="num" style="color:var(--green)"><strong>${fmtEur(r.Netto_Fattura)}</strong></td>
+    </tr>`;
+  }
+  invHtml += `<tr style="background:linear-gradient(90deg,#e0f2fe,#eef2ff);font-weight:700">
+    <td colspan="5">TOTALE INVITI A FATTURARE</td>
+    <td class="num">${fmtInt(tComm)}</td>
+    <td class="num">${fmtInt(tSt)}</td>
+    <td class="num">${fmtEur(tLorde)}</td>
+    <td class="num" style="color:var(--purple)">${fmtEur(tRiacc)}</td>
+    <td class="num">${fmtEur(tAnt)}</td>
+    <td class="num" style="color:var(--amber)">${fmtEur(tSw)}</td>
+    <td>-</td>
+    <td class="num" style="color:var(--red)">${fmtEur(tKoTr)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(tKoTi)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(tKoQc)}</td>
+    <td class="num">${fmtEur(tRec)}</td>
+    <td class="num" style="color:var(--green)">${fmtEur(totNetto)}</td>
+  </tr></tbody></table>`;
+  document.getElementById('invitiTableWrap').innerHTML = invHtml;
+
+  let pHtml = `<table><thead><tr>
+    <th>Documento</th><th>Prelievo</th><th>File Origine</th><th class="num">Tot. Movimenti</th><th class="num">N. Comm.</th><th class="num">N. Storni</th>
+    <th class="num">Commissioni (€)</th><th class="num">Riaccrediti (€)</th><th class="num">Storni Switch Out (€)</th><th class="num">Storni KO (€)</th><th class="num">Netto Fattura (€)</th>
+  </tr></thead><tbody>`;
+  for (const r of APP.inviti) {
+    pHtml += `<tr>
+      <td><strong>${r.Documento}</strong></td>
+      <td>${r.Prelievo}</td>
+      <td style="font-size:0.75rem;color:var(--text-muted)">${r.File}</td>
+      <td class="num">${fmtInt(r.N_Comm + r.N_Storni)}</td>
+      <td class="num">${fmtInt(r.N_Comm)}</td>
+      <td class="num">${fmtInt(r.N_Storni)}</td>
+      <td class="num">${fmtEur(r.Comm_Lorde)}</td>
+      <td class="num" style="color:var(--purple)">${fmtEur(r.Riaccrediti)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.Storno_Switchout)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storno_KO_Totale)}</td>
+      <td class="num" style="color:var(--green)"><strong>${fmtEur(r.Netto_Fattura)}</strong></td>
+    </tr>`;
+  }
+  pHtml += `</tbody></table>`;
+  document.getElementById('prelieviTableWrap').innerHTML = pHtml;
+
+  document.getElementById('verificaTableWrap').innerHTML = renderBilancioHtml(APP.bilVerifica, 'Mese Verifica');
+  document.getElementById('firmaTableWrap').innerHTML = renderBilancioHtml(APP.bilFirma, 'Mese Firma');
+
+  populateSelect('fCanale', 'Canale: Tutti', [...new Set(c.map(x => x.Canale).filter(Boolean))].sort());
+  populateSelect('fAreaMgr', 'Area Manager: Tutti', [...new Set(c.map(x => x.Area_Manager).filter(Boolean))].sort());
+  populateSelect('fCiclo', 'Ciclo Pagamento: Tutti', [...new Set(c.map(x => x.Stato_Ciclo))].sort());
+  populateSelect('fMacro', 'Macro Stato: Tutti', [...new Set(c.map(x => x.Macro_Stato).filter(Boolean))].sort());
+  populateSelect('fMovDoc', 'Documento: Tutti', Object.keys(APP.prelieviByDoc).sort());
+
+  APP.page = 1;
+  APP.movPage = 1;
+  renderContractsTable();
+  populateSimMonths();
+  runSimulazioneInvito();
+  renderMovementsTable();
+}
+
+function renderDiffTable() {
+  const fType = document.getElementById('fDiffType').value;
+  const q = document.getElementById('fDiffSearch').value.trim().toLowerCase();
+  const list = APP.diffs.filter(d => {
+    if (fType && d.Tipo !== fType) return false;
+    if (q && !`${d.Codice} ${d.Cliente} ${d.Agente}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (list.length === 0) {
+    document.getElementById('diffTableWrap').innerHTML = `<div style="padding:16px;color:var(--text-muted);font-size:0.84rem">Nessuna variazione da mostrare per i filtri selezionati.</div>`;
+    return;
+  }
+
+  let h = `<table><thead><tr>
+    <th>Tipo Variazione</th><th>Codice</th><th>Cliente</th><th>Agente</th><th>Canale</th>
+    <th>Situazione Precedente</th><th>Situazione Attuale</th><th class="num">Differenza (€)</th>
+  </tr></thead><tbody>`;
+  for (const d of list.slice(0, 300)) {
+    const col = d.Delta_EUR > 0 ? 'var(--green)' : (d.Delta_EUR < 0 ? 'var(--red)' : 'var(--text-muted)');
+    h += `<tr>
+      <td><span class="badge ${d.BadgeClass}">${d.Badge}</span></td>
+      <td><strong>${d.Codice}</strong></td>
+      <td>${d.Cliente}</td>
+      <td>${d.Agente}</td>
+      <td>${d.Canale}</td>
+      <td style="color:var(--text-muted)">${d.Prima}</td>
+      <td>${d.Ora}</td>
+      <td class="num" style="color:${col}"><strong>${fmtSignedEur(d.Delta_EUR)}</strong></td>
+    </tr>`;
+  }
+  h += `</tbody></table>`;
+  document.getElementById('diffTableWrap').innerHTML = h;
+}
+
+function populateSelect(id, defaultLabel, items) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<option value="">${defaultLabel}</option>` + items.map(i => `<option value="${i}">${i}</option>`).join('');
+}
+
+function renderBilancioHtml(rows, label) {
+  let h = `<table><thead><tr>
+    <th>${label}</th><th class="num">Tot. Contratti</th><th class="num">Pagabili</th>
+    <th class="num">Pagati Reg.</th><th class="num">Riaccreditati</th><th class="num">Pagabili Mai Pagati</th>
+    <th class="num">Commissioni</th><th class="num">Riaccrediti (€)</th>
+    <th class="num">Storni Switch Out</th><th class="num">Storni KO Post-Pag.</th>
+    <th class="num">Saldo Netto</th><th class="num">Stornabile (KO/SW &lt;180gg)</th>
+    <th class="num">Attivi &lt;180gg</th><th class="num">Previsione Netta</th>
+  </tr></thead><tbody>`;
+  let tTot=0, tPag=0, tReg=0, tRiac=0, tPmp=0, tComm=0, tRiacE=0, tSw=0, tKo=0, tSal=0, tAlto=0, tMed=0, tPrev=0;
+  for (const r of rows) {
+    tTot+=r.Tot; tPag+=r.Pagabili; tReg+=r.Regolari; tRiac+=r.Riaccreditati;
+    tPmp+=r.Pagabili_Mai_Pagati; tComm+=r.Comm; tRiacE+=r.Riacc_EUR; tSw+=r.Storno_Sw_EUR; tKo+=r.Storno_Ko_EUR;
+    tSal+=r.Saldo; tAlto+=r.Storn_Alto; tMed+=r.Storn_Medio; tPrev+=r.Prev_Netta;
+    h += `<tr>
+      <td><strong>${r.Mese}</strong></td>
+      <td class="num">${fmtInt(r.Tot)}</td>
+      <td class="num">${fmtInt(r.Pagabili)}</td>
+      <td class="num">${fmtInt(r.Regolari)}</td>
+      <td class="num">${fmtInt(r.Riaccreditati)}</td>
+      <td class="num" style="color:var(--amber)"><strong>${fmtInt(r.Pagabili_Mai_Pagati)}</strong></td>
+      <td class="num">${fmtEur(r.Comm)}</td>
+      <td class="num" style="color:var(--purple)">${fmtEur(r.Riacc_EUR)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.Storno_Sw_EUR)}</td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storno_Ko_EUR)}</td>
+      <td class="num"><strong>${fmtEur(r.Saldo)}</strong></td>
+      <td class="num" style="color:var(--red)">${fmtEur(r.Storn_Alto)}</td>
+      <td class="num" style="color:var(--amber)">${fmtEur(r.Storn_Medio)}</td>
+      <td class="num" style="color:var(--green)"><strong>${fmtEur(r.Prev_Netta)}</strong></td>
+    </tr>`;
+  }
+  h += `<tr style="background:linear-gradient(90deg,#e0f2fe,#eef2ff);font-weight:700">
+    <td>TOTALE</td>
+    <td class="num">${fmtInt(tTot)}</td>
+    <td class="num">${fmtInt(tPag)}</td>
+    <td class="num">${fmtInt(tReg)}</td>
+    <td class="num">${fmtInt(tRiac)}</td>
+    <td class="num" style="color:var(--amber)">${fmtInt(tPmp)}</td>
+    <td class="num">${fmtEur(tComm)}</td>
+    <td class="num" style="color:var(--purple)">${fmtEur(tRiacE)}</td>
+    <td class="num" style="color:var(--amber)">${fmtEur(tSw)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(tKo)}</td>
+    <td class="num">${fmtEur(tSal)}</td>
+    <td class="num" style="color:var(--red)">${fmtEur(tAlto)}</td>
+    <td class="num" style="color:var(--amber)">${fmtEur(tMed)}</td>
+    <td class="num" style="color:var(--green)">${fmtEur(tPrev)}</td>
+  </tr></tbody></table>`;
+  return h;
+}
+
+const CONTR_COLUMNS = [
+  { key: 'Codice_Contratto', label: 'Codice Contratto', type: 'text' },
+  { key: 'Codice_Match', label: 'Codice Match', type: 'text' },
+  { key: 'Cliente', label: 'Cliente', type: 'text' },
+  { key: 'Agente', label: 'Agente', type: 'text' },
+  { key: 'Area_Manager', label: 'Area Manager', type: 'text' },
+  { key: 'Canale', label: 'Canale', type: 'text' },
+  { key: 'Brand', label: 'Brand', type: 'text' },
+  { key: 'Regola_Storno_Canale', label: 'Regola Storno Canale', type: 'text' },
+  { key: 'Mese_Firma', label: 'Mese Firma', type: 'center' },
+  { key: 'Mese_Verifica', label: 'Mese Verifica', type: 'center' },
+  { key: 'Mese_Switchout', label: 'Mese Switchout', type: 'center' },
+  { key: 'Stato_Contratto', label: 'Stato Contratto', type: 'text' },
+  { key: 'Stato_Fornitura', label: 'Stato Fornitura', type: 'text' },
+  { key: 'Macro_Stato', label: 'Macro Stato', type: 'text' },
+  { key: 'Giorni_Attivazione', label: 'Giorni Attiv.', type: 'center' },
+  { key: 'Giorni_Att_Switchout', label: 'Giorni Att→SW', type: 'center' },
+  { key: 'Pagabile', label: 'Pagabile (SI/NO)', type: 'badge_yn' },
+  { key: 'Stornabile_Flag', label: 'Stornabile (SI/NO)', type: 'badge_storn_yn' },
+  { key: 'Stato_Ciclo', label: 'Stato Ciclo Pagamento', type: 'text' },
+  { key: 'Pagato_In', label: 'Pagato in', type: 'text' },
+  { key: 'Stornato_In', label: 'Stornato in', type: 'text' },
+  { key: 'Riaccreditato_In', label: 'Riaccreditato in', type: 'text' },
+  { key: 'N_Comm', label: 'N. Comm.', type: 'center' },
+  { key: 'Imp_Comm', label: 'Imp. Commissioni (€)', type: 'eur' },
+  { key: 'N_Riacc', label: 'N. Riacc.', type: 'center' },
+  { key: 'Imp_Riacc', label: 'Imp. Riaccrediti (€)', type: 'eur_purple' },
+  { key: 'Imp_Storno_Sw', label: 'Storni Switch Out (€)', type: 'eur_amber' },
+  { key: 'Imp_Storno_Ko', label: 'Storni KO Post-Pag. (€)', type: 'eur_red' },
+  { key: 'Saldo_Netto', label: 'Saldo Netto (€)', type: 'eur_bold' },
+  { key: 'Pagato_Stornabile', label: 'Dettaglio Stornabilità', type: 'badge_detail' },
+  { key: 'Rischio_Storno', label: 'Rischio Storno', type: 'text' },
+  { key: 'Importo_Rischio', label: 'Importo a Rischio (€)', type: 'eur_red' },
+  { key: 'Motivo_Rischio', label: 'Motivo Rischio / Previsione', type: 'text' },
+  { key: 'Cronologia', label: 'Cronologia Movimenti', type: 'crono' }
+];
+
+function buildContrTableShell() {
+  const wrap = document.getElementById('contrattiTableWrap');
+  if (!wrap) return;
+  let h = `<table><thead><tr><th>Scheda</th>`;
+  for (const col of CONTR_COLUMNS) {
+    const alignCls = col.type.startsWith('eur') ? ' class="num"' : (col.type.startsWith('center') || col.type.startsWith('badge_') ? ' class="center"' : '');
+    h += `<th${alignCls}>${col.label}</th>`;
+  }
+  h += `</tr><tr class="col-filter-row"><th></th>`;
+  for (const col of CONTR_COLUMNS) {
+    const savedVal = (APP.contrColFilters && APP.contrColFilters[col.key]) ? APP.contrColFilters[col.key] : '';
+    if (col.key === 'Pagabile' || col.key === 'Stornabile_Flag') {
+      h += `<th><select class="col-flt" data-col="${col.key}" onchange="onContrColFilter(this)">
+        <option value="">Tutti</option>
+        <option value="SI" ${savedVal==='SI'?'selected':''}>SI</option>
+        <option value="NO" ${savedVal==='NO'?'selected':''}>NO</option>
+      </select></th>`;
+    } else {
+      h += `<th><input type="text" class="col-flt" data-col="${col.key}" value="${savedVal.replace(/"/g,'&quot;')}" placeholder="Filtra..." oninput="onContrColFilter(this)"></th>`;
+    }
+  }
+  h += `</tr></thead><tbody id="contrattiTbody"></tbody></table>`;
+  wrap.innerHTML = h;
+}
+
+function onContrColFilter(el) {
+  APP.contrColFilters[el.dataset.col] = el.value;
+  applyFilters();
+}
+
+function changeContrPageSize(val) {
+  APP.pageSize = val === 'ALL' ? 'ALL' : parseInt(val, 10);
+  APP.page = 1;
+  renderContractsRows();
+}
+
+function resetContrFilters() {
+  document.getElementById('fSearch').value = '';
+  document.getElementById('fCanale').value = '';
+  document.getElementById('fAreaMgr').value = '';
+  document.getElementById('fPagabile').value = '';
+  document.getElementById('fStornabileFlag').value = '';
+  document.getElementById('fCiclo').value = '';
+  document.getElementById('fMacro').value = '';
+  APP.contrColFilters = {};
+  document.querySelectorAll('#contrattiTableWrap .col-flt').forEach(el => { el.value = ''; });
+  applyFilters();
+}
+
+function matchAllContrFields(r, q) {
+  if (!q) return true;
+  for (const col of CONTR_COLUMNS) {
+    const v = String(r[col.key] ?? '').toLowerCase();
+    if (v.includes(q)) return true;
+  }
+  const extra = `${r.Documenti || ''} ${r.Prelievi || ''}`.toLowerCase();
+  return extra.includes(q);
+}
+
+function applyFilters() {
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  const fCh = document.getElementById('fCanale').value;
+  const fAm = document.getElementById('fAreaMgr').value;
+  const fPag = document.getElementById('fPagabile').value;
+  const fStFlag = document.getElementById('fStornabileFlag').value;
+  const fCic = document.getElementById('fCiclo').value;
+  const fMac = document.getElementById('fMacro').value;
+  const colFilters = APP.contrColFilters || {};
+
+  // Ricerca sempre sull'INTERO elenco APP.contracts (non solo sulla pagina visualizzata)
+  APP.filtered = APP.contracts.filter(r => {
+    if (fCh && r.Canale !== fCh) return false;
+    if (fAm && r.Area_Manager !== fAm) return false;
+    if (fPag && r.Pagabile !== fPag) return false;
+    if (fStFlag && r.Stornabile_Flag !== fStFlag) return false;
+    if (fCic && r.Stato_Ciclo !== fCic) return false;
+    if (fMac && r.Macro_Stato !== fMac) return false;
+
+    for (const [k, fValRaw] of Object.entries(colFilters)) {
+      const fVal = String(fValRaw || '').trim().toLowerCase();
+      if (!fVal) continue;
+      const cellVal = String(r[k] ?? '').toLowerCase();
+      if (k === 'Pagabile' || k === 'Stornabile_Flag') {
+        if (cellVal !== fVal) return false;
+      } else if (!cellVal.includes(fVal)) {
+        return false;
+      }
+    }
+
+    if (!matchAllContrFields(r, q)) return false;
+    return true;
+  });
+  APP.page = 1;
+  renderContractsRows();
+}
+
+function openContractModal(codeMatch) {
+  const r = APP.contracts.find(x => x.Codice_Match === codeMatch);
+  if (!r) return;
+  document.getElementById('mcdTitle').textContent = `📋 ${r.Codice_Contratto} — ${r.Cliente}`;
+  const cronoItems = r.Cronologia === 'Nessun movimento'
+    ? '<li>Nessun movimento presente nei prelievi caricati.</li>'
+    : r.Cronologia.split(' || ').map(x => `<li style="margin-bottom:5px">${x}</li>`).join('');
+
+  document.getElementById('mcdBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;background:#f8faff;padding:12px;border-radius:12px;border:1px solid rgba(99,102,241,0.2)">
+      <div><strong>Codice Match:</strong> ${r.Codice_Match}</div>
+      <div><strong>Canale / Brand:</strong> ${r.Canale || '-'} / ${r.Brand || '-'}</div>
+      <div><strong>CF / PIVA:</strong> ${r.CF_PIVA || '-'}</div>
+      <div><strong>POD / PDR:</strong> ${r.POD_PDR || '-'}</div>
+      <div><strong>Agente:</strong> ${r.Agente || '-'}</div>
+      <div><strong>Area Manager:</strong> ${r.Area_Manager || '-'}</div>
+      <div><strong>Mese Firma:</strong> ${r.Mese_Firma} (${r.Data_Inserimento || '-'})</div>
+      <div><strong>Mese Verifica:</strong> ${r.Mese_Verifica} (${r.Data_Verifica || '-'})</div>
+      <div><strong>Data Attivazione:</strong> ${r.Data_Attivazione || '-'} (${r.Giorni_Attivazione !== '' ? r.Giorni_Attivazione + ' gg' : '-'})</div>
+      <div><strong>Data Switch Out:</strong> ${r.Data_Switchout || '-'} (${r.Giorni_Att_Switchout !== '' ? r.Giorni_Att_Switchout + ' gg' : '-'})</div>
+      <div><strong>Pagabile:</strong> <span class="badge ${r.Pagabile==='SI'?'b-green':'b-red'}">${r.Pagabile}</span></div>
+      <div><strong>Stornabile:</strong> <span class="badge ${r.Stornabile_Flag==='SI'?'b-red':'b-green'}">${r.Stornabile_Flag}</span></div>
+      <div style="grid-column:1/-1"><strong>Stato Ciclo Pagamento:</strong> ${r.Stato_Ciclo}</div>
+      <div style="grid-column:1/-1"><strong>Stato Contratto:</strong> ${r.Stato_Contratto || '-'}</div>
+      <div style="grid-column:1/-1"><strong>Stato Fornitura:</strong> ${r.Stato_Fornitura || '-'} (Macro: ${r.Macro_Stato || '-'})</div>
+      <div style="grid-column:1/-1"><strong>Pagato in:</strong> <span style="color:var(--green);font-weight:600">${r.Pagato_In}</span></div>
+      <div style="grid-column:1/-1"><strong>Stornato in:</strong> <span style="color:var(--red);font-weight:600">${r.Stornato_In}</span></div>
+      <div style="grid-column:1/-1"><strong>Riaccreditato in:</strong> <span style="color:var(--purple);font-weight:600">${r.Riaccreditato_In}</span></div>
+      <div><strong>Commissioni (${r.N_Comm}):</strong> ${fmtEur(r.Imp_Comm)}</div>
+      <div><strong>Riaccrediti (${r.N_Riacc}):</strong> <strong style="color:var(--purple)">${fmtEur(r.Imp_Riacc)}</strong></div>
+      <div><strong>Storni Switch Out (${r.N_Storno_Sw}):</strong> <strong style="color:var(--amber)">${fmtEur(r.Imp_Storno_Sw)}</strong></div>
+      <div><strong>Storni KO Post-Pag. (${r.N_Storno_Ko}):</strong> <strong style="color:var(--red)">${fmtEur(r.Imp_Storno_Ko)}</strong></div>
+      <div><strong>Saldo Netto:</strong> <strong>${fmtEur(r.Saldo_Netto)}</strong></div>
+      <div><strong>Importo a Rischio:</strong> <strong style="color:var(--red)">${fmtEur(r.Importo_Rischio)}</strong></div>
+      <div style="grid-column:1/-1"><strong>Dettaglio Stornabilità:</strong> ${r.Pagato_Stornabile} (${r.Motivo_Rischio})</div>
+    </div>
+    <div><strong>Cronologia Puntuale Movimenti:</strong><ul style="margin:6px 0 0;padding-left:18px;color:var(--text-muted)">${cronoItems}</ul></div>
+  `;
+  document.getElementById('modalContractDetail').classList.remove('hidden');
+}
+
+function renderContractsTable() {
+  APP.contrColFilters = APP.contrColFilters || {};
+  buildContrTableShell();
+  renderContractsRows();
+}
+
+function renderContractsRows() {
+  const tbody = document.getElementById('contrattiTbody');
+  if (!tbody) return;
+  const list = APP.filtered || [];
+  const total = list.length;
+  const pageSize = [10, 50, 100].includes(Number(APP.pageSize)) ? Number(APP.pageSize) : 50;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (APP.page > totalPages) APP.page = totalPages;
+  const start = (APP.page - 1) * pageSize;
+  const slice = list.slice(start, start + pageSize);
+
+  const chunks = new Array(slice.length);
+  for (let i = 0; i < slice.length; i++) {
+    const r = slice[i];
+    let rowHtml = `<tr><td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.73rem" onclick="openContractModal('${r.Codice_Match}')">👁️</button></td>`;
+    for (let j = 0; j < CONTR_COLUMNS.length; j++) {
+      rowHtml += renderCellByType(r, CONTR_COLUMNS[j]);
+    }
+    rowHtml += `</tr>`;
+    chunks[i] = rowHtml;
+  }
+  tbody.innerHTML = chunks.join('');
+
+  document.getElementById('paginationBar').innerHTML = `
+    <div>Visualizzati <strong>${total === 0 ? 0 : fmtInt(start + 1)}–${fmtInt(Math.min(start + slice.length, total))}</strong> su <strong>${fmtInt(total)}</strong> contratti trovati (totale archivio: ${fmtInt(APP.contracts.length)})</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-outline" ${APP.page<=1?'disabled':''} onclick="changePage(-1)">← Indietro</button>
+      <span>Pagina ${APP.page} / ${totalPages}</span>
+      <button class="btn btn-outline" ${APP.page>=totalPages?'disabled':''} onclick="changePage(1)">Avanti →</button>
+    </div>
+  `;
+}
+
+function changePage(delta) { APP.page += delta; renderContractsRows(); }
+
+function applyMovFilters() {
+  const q = document.getElementById('fMovSearch').value.trim().toLowerCase();
+  const fDoc = document.getElementById('fMovDoc').value;
+  const fCat = document.getElementById('fMovTipo').value;
+
+  APP.filteredMovs = (APP.allMovements || []).filter(m => {
+    if (fDoc && m.Documento !== fDoc) return false;
+    const cat = m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo);
+    if (fCat && cat !== fCat) return false;
+    if (q && !`${m.COAS} ${m.Contratto} ${m.ID} ${m.Descrizione}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  APP.movPage = 1;
+  renderMovementsTable();
+}
+
+function renderMovementsTable() {
+  const list = APP.filteredMovs || [];
+  const total = list.length;
+  const pageSize = 60;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (!APP.movPage || APP.movPage > totalPages) APP.movPage = 1;
+  const start = (APP.movPage - 1) * pageSize;
+  const slice = list.slice(start, start + pageSize);
+
+  let h = `<table><thead><tr>
+    <th>Documento</th><th>Prelievo</th><th>File Origine</th><th>Data</th><th>Movimento</th><th>Categoria Calcolata</th>
+    <th>ID Movimento</th><th>Contratto</th><th>COAS Risolto</th><th class="center">Mese Switchout</th>
+    <th class="num">Importo (€)</th><th>Data Verifica</th><th>Data Attivazione</th><th>Descrizione</th>
+  </tr></thead><tbody>`;
+
+  for (const m of slice) {
+    const cat = m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo);
+    let badgeCls = 'b-gray';
+    if (cat === 'Commissione') badgeCls = 'b-green';
+    else if (cat === 'Riaccredito') badgeCls = 'b-purple';
+    else if (cat === 'Storno Switch Out') badgeCls = 'b-amber';
+    else if (cat === 'Storno KO Post-Pagamento') badgeCls = 'b-red';
+
+    h += `<tr>
+      <td><strong>${m.Documento}</strong></td>
+      <td>${m.Prelievo}</td>
+      <td style="font-size:0.75rem;color:var(--text-muted)">${m.File}</td>
+      <td>${m.DataStr}</td>
+      <td>${m.Movimento}</td>
+      <td><span class="badge ${badgeCls}">${cat}</span></td>
+      <td>${m.ID}</td>
+      <td>${m.Contratto}</td>
+      <td><strong>${m.COAS}</strong></td>
+      <td class="center">${m.Mese_Switchout || '-'}</td>
+      <td class="num" style="color:${m.Importo>=0?'var(--green)':'var(--red)'}"><strong>${fmtEur(m.Importo)}</strong></td>
+      <td>${fmtDateTime(m.DataVerifica)}</td>
+      <td>${fmtDateTime(m.DataAttivazione)}</td>
+      <td style="min-width:260px;font-size:0.76rem">${m.Descrizione}</td>
+    </tr>`;
+  }
+  h += `</tbody></table>`;
+  document.getElementById('movimentiTableWrap').innerHTML = h;
+
+  document.getElementById('movPaginationBar').innerHTML = `
+    <div>Visualizzati <strong>${fmtInt(start + 1)}–${fmtInt(Math.min(start + pageSize, total))}</strong> di <strong>${fmtInt(total)}</strong> movimenti</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline" ${APP.movPage<=1?'disabled':''} onclick="APP.movPage--;renderMovementsTable()">← Indietro</button>
+      <span style="align-self:center">Pagina ${APP.movPage} / ${totalPages}</span>
+      <button class="btn btn-outline" ${APP.movPage>=totalPages?'disabled':''} onclick="APP.movPage++;renderMovementsTable()">Avanti →</button>
+    </div>
+  `;
+}
+
+// ==================== SIMULAZIONE PROSSIMO INVITO ====================
+function calcTwoMonthsBeforeYM(ymStr) {
+  const m = String(ymStr || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return '2026-09';
+  let y = parseInt(m[1], 10);
+  let mo = parseInt(m[2], 10) - 2;
+  while (mo <= 0) {
+    mo += 12;
+    y -= 1;
+  }
+  return `${y}-${String(mo).padStart(2, '0')}`;
+}
+
+function populateSimMonths() {
+  const sel = document.getElementById('simMeseVer');
+  if (!sel || !APP.contracts) return;
+  const mesi = [...new Set(APP.contracts.map(x => x.Mese_Verifica).filter(v => v && /^\d{4}-\d{2}$/.test(v)))].sort();
+  if (!mesi.length) return;
+  const prevVal = sel.value;
+  sel.innerHTML = mesi.map(m => `<option value="${m}" ${m === '2026-11' ? 'selected' : ''}>${m}</option>`).join('');
+  if (prevVal && mesi.includes(prevVal)) sel.value = prevVal;
+  else if (!mesi.includes('2026-11')) sel.value = mesi[mesi.length - 1];
+  document.getElementById('simMeseSw').value = calcTwoMonthsBeforeYM(sel.value);
+}
+
+function onSimMeseVerChange() {
+  const mVer = document.getElementById('simMeseVer').value;
+  if (mVer) document.getElementById('simMeseSw').value = calcTwoMonthsBeforeYM(mVer);
+  runSimulazioneInvito();
+}
+
+function runSimulazioneInvito() {
+  if (!APP.contracts || APP.contracts.length === 0) return;
+  const mTarget = document.getElementById('simMeseVer').value || '2026-11';
+  const incArr = document.getElementById('simArretrati').value !== 'NO';
+  const mSwTarget = document.getElementById('simMeseSw').value || calcTwoMonthsBeforeYM(mTarget);
+  const incKo = document.getElementById('simIncludeKo').value !== 'NO';
+  const dataArr = document.getElementById('simDataArrivo').value || '2026-12-15';
+
+  // Calcola commissione media e storno medio dai movimenti storici già presenti
+  const commMovs = (APP.allMovements || []).filter(m => (m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo)) === 'Commissione' && Number(m.Importo) > 0);
+  const avgComm = commMovs.length > 0 ? commMovs.reduce((s, m) => s + Number(m.Importo), 0) / commMovs.length : 135;
+
+  const swMovs = (APP.allMovements || []).filter(m => (m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo)) === 'Storno Switch Out' && Number(m.Importo) < 0);
+  const avgSw = swMovs.length > 0 ? swMovs.reduce((s, m) => s + Number(m.Importo), 0) / swMovs.length : -avgComm;
+
+  const koMovs = (APP.allMovements || []).filter(m => (m.Categoria || classifyMovement(m.Movimento, m.Descrizione, m.Importo)) === 'Storno KO Post-Pagamento' && Number(m.Importo) < 0);
+  const avgKo = koMovs.length > 0 ? koMovs.reduce((s, m) => s + Number(m.Importo), 0) / koMovs.length : -avgComm;
+
+  const simItems = [];
+  let sumMese = 0, cntMese = 0;
+  let sumArr = 0, cntArr = 0;
+  let sumSw = 0, cntSw = 0;
+  let sumKo = 0, cntKo = 0;
+
+  for (const r of APP.contracts) {
+    const isUnionClick = String(r.Canale || '').toUpperCase() === 'UNION CLICK';
+    const hasVerYM = /^\d{4}-\d{2}$/.test(r.Mese_Verifica || '');
+
+    // 1) Pagabili verificati del mese target o arretrati mai ancora pagati
+    if (r.Pagabile === 'SI' && r.Stato_Ciclo === 'Mai Pagato' && hasVerYM) {
+      const stimImp = Math.round(avgComm * 100) / 100;
+      if (r.Mese_Verifica === mTarget) {
+        cntMese++;
+        sumMese += stimImp;
+        simItems.push({
+          Voce: 'VERIFICATI_MESE',
+          VoceLabel: `Pagabile Verificato (${mTarget})`,
+          BadgeClass: 'b-green',
+          Codice: r.Codice_Contratto,
+          Cliente: r.Cliente,
+          Agente: r.Agente,
+          Canale: r.Canale,
+          MeseRif: r.Mese_Verifica,
+          Stato: `${r.Stato_Contratto} | ${r.Stato_Fornitura || 'OK'}`,
+          ImportoStimato: stimImp,
+          Nota: 'Stimato su media commissioni storiche (non ancora pagato)'
+        });
+      } else if (incArr && r.Mese_Verifica < mTarget) {
+        cntArr++;
+        sumArr += stimImp;
+        simItems.push({
+          Voce: 'ARRETRATI',
+          VoceLabel: `Arretrato Verificato (<${mTarget})`,
+          BadgeClass: 'b-blue',
+          Codice: r.Codice_Contratto,
+          Cliente: r.Cliente,
+          Agente: r.Agente,
+          Canale: r.Canale,
+          MeseRif: r.Mese_Verifica,
+          Stato: `${r.Stato_Contratto} | ${r.Stato_Fornitura || 'OK'}`,
+          ImportoStimato: stimImp,
+          Nota: `Arretrato di verifica ${r.Mese_Verifica} non ancora pagato`
+        });
+      }
+    }
+
+    // 2) Switch Out del mese impostato (es. 2 mesi prima) su canali soggetti a storno (no UNION CLICK)
+    if (!isUnionClick && r.Mese_Switchout === mSwTarget && r.Saldo_Netto >= 0) {
+      const stornoImp = r.Saldo_Netto > 0 ? -r.Saldo_Netto : Math.round(avgSw * 100) / 100;
+      cntSw++;
+      sumSw += stornoImp;
+      simItems.push({
+        Voce: 'STORNO_SW',
+        VoceLabel: `Storno Switch Out (${mSwTarget})`,
+        BadgeClass: 'b-amber',
+        Codice: r.Codice_Contratto,
+        Cliente: r.Cliente,
+        Agente: r.Agente,
+        Canale: r.Canale,
+        MeseRif: r.Mese_Switchout,
+        Stato: r.Stato_Fornitura || r.Macro_Stato || 'Switch Out',
+        ImportoStimato: stornoImp,
+        Nota: r.Saldo_Netto > 0 ? `Recupero saldo pagato (${fmtEur(r.Saldo_Netto)})` : 'Stima storno Switch Out'
+      });
+    }
+
+    // 3) Pagati (saldo > 0) che sono andati KO post-pagamento (TUTTI I CANALI, incluso UNION CLICK)
+    const isKoPost = String(r.Stato_Fornitura || '').toLowerCase().includes('ko') || String(r.Macro_Stato || '').toLowerCase().includes('ko');
+    if (incKo && r.Saldo_Netto > 0 && isKoPost && (isUnionClick || r.Mese_Switchout !== mSwTarget)) {
+      const koImp = -r.Saldo_Netto;
+      cntKo++;
+      sumKo += koImp;
+      simItems.push({
+        Voce: 'STORNO_KO',
+        VoceLabel: 'Storno KO Post-Pagamento',
+        BadgeClass: 'b-red',
+        Codice: r.Codice_Contratto,
+        Cliente: r.Cliente,
+        Agente: r.Agente,
+        Canale: r.Canale,
+        MeseRif: r.Mese_Verifica,
+        Stato: r.Stato_Fornitura || r.Macro_Stato,
+        ImportoStimato: koImp,
+        Nota: `Già pagato (${fmtEur(r.Saldo_Netto)}) ma con KO in fornitura`
+      });
+    }
+  }
+
+  const totEntrate = Math.round((sumMese + sumArr) * 100) / 100;
+  const totStorni = Math.round((sumSw + sumKo) * 100) / 100;
+  const nettoStimato = Math.round((totEntrate + totStorni) * 100) / 100;
+
+  document.getElementById('simKpiGrid').innerHTML = `
+    <div class="kpi-card blue eur-kpi"><div class="lbl">Verificati ${mTarget} (${fmtInt(cntMese)})</div><div class="val">${fmtEur(sumMese)}</div><div class="delta">Arrivo stimato ${isoToIT(dataArr)}</div></div>
+    <div class="kpi-card eur-kpi"><div class="lbl">Arretrati Verif. (${fmtInt(cntArr)})</div><div class="val">${fmtEur(sumArr)}</div><div class="delta">${incArr ? 'Inclusi prima di ' + mTarget : 'Esclusi'}</div></div>
+    <div class="kpi-card amber eur-kpi"><div class="lbl">Switch Out ${mSwTarget} (${fmtInt(cntSw)})</div><div class="val">${fmtEur(sumSw)}</div><div class="delta">Escluso UNION CLICK</div></div>
+    <div class="kpi-card red eur-kpi"><div class="lbl">KO Post-Pagamento (${fmtInt(cntKo)})</div><div class="val">${fmtEur(sumKo)}</div><div class="delta">${incKo ? 'Pagati andati KO' : 'Esclusi'}</div></div>
+    <div class="kpi-card green eur-kpi"><div class="lbl">Netto Invito Stimato</div><div class="val">${fmtEur(nettoStimato)}</div><div class="delta">Entrate ${fmtEur(totEntrate)} + Storni ${fmtEur(totStorni)}</div></div>
+  `;
+
+  document.getElementById('simBreakdownWrap').innerHTML = `<table><thead><tr>
+    <th>Componente Simulazione</th><th class="num">N. Pratiche</th><th class="num">Importo Stimato (€)</th><th>Criterio Applicato</th>
+  </tr></thead><tbody>
+    <tr><td><strong>Pagabili Verificati (${mTarget})</strong></td><td class="num">${fmtInt(cntMese)}</td><td class="num" style="color:var(--green)"><strong>${fmtEur(sumMese)}</strong></td><td>Contratti pagabili verificati in ${mTarget} non ancora presenti nei prelievi</td></tr>
+    <tr><td><strong>Arretrati Mesi Precedenti</strong></td><td class="num">${fmtInt(cntArr)}</td><td class="num" style="color:var(--accent)"><strong>${fmtEur(sumArr)}</strong></td><td>${incArr ? 'Contratti pagabili verificati prima di ' + mTarget + ' non ancora pagati' : 'Non inclusi nella simulazione'}</td></tr>
+    <tr><td><strong>Storni Switch Out (${mSwTarget})</strong></td><td class="num">${fmtInt(cntSw)}</td><td class="num" style="color:var(--amber)"><strong>${fmtEur(sumSw)}</strong></td><td>Switch Out del mese ${mSwTarget} su canali soggetti a storno (UNION CLICK escluso)</td></tr>
+    <tr><td><strong>Storni KO Post-Pagamento</strong></td><td class="num">${fmtInt(cntKo)}</td><td class="num" style="color:var(--red)"><strong>${fmtEur(sumKo)}</strong></td><td>${incKo ? 'Pratiche con saldo positivo già pagato ma con stato KO (tutti i canali, incluso UNION CLICK)' : 'Non inclusi nella simulazione'}</td></tr>
+    <tr style="background:linear-gradient(90deg,#e0f2fe,#eef2ff);font-weight:700">
+      <td>TOTALE PRELIEVO STIMATO (${isoToIT(dataArr)})</td>
+      <td class="num">${fmtInt(cntMese + cntArr + cntSw + cntKo)}</td>
+      <td class="num" style="color:var(--green)">${fmtEur(nettoStimato)}</td>
+      <td>Media storica usata per stima non pagati: ${fmtEur(avgComm)}</td>
+    </tr>
+  </tbody></table>`;
+
+  APP.simItems = simItems;
+  renderSimDetailTable();
+}
+
+function renderSimDetailTable() {
+  const fVoce = document.getElementById('simFiltroVoce').value;
+  const q = document.getElementById('simSearch').value.trim().toLowerCase();
+  const list = (APP.simItems || []).filter(x => {
+    if (fVoce && x.Voce !== fVoce) return false;
+    if (q && !`${x.Codice} ${x.Cliente} ${x.Agente} ${x.Canale} ${x.VoceLabel}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (list.length === 0) {
+    document.getElementById('simDetailTableWrap').innerHTML = `<div style="padding:16px;color:var(--text-muted);font-size:0.84rem">Nessuna pratica simulata per i criteri selezionati.</div>`;
+    return;
+  }
+
+  let h = `<table><thead><tr>
+    <th>Voce</th><th>Codice Contratto</th><th>Cliente</th><th>Agente</th><th>Canale</th>
+    <th class="center">Mese Rif.</th><th>Stato</th><th class="num">Importo Stimato (€)</th><th>Nota</th>
+  </tr></thead><tbody>`;
+
+  for (const x of list.slice(0, 500)) {
+    const col = x.ImportoStimato >= 0 ? 'var(--green)' : 'var(--red)';
+    h += `<tr>
+      <td><span class="badge ${x.BadgeClass}">${x.VoceLabel}</span></td>
+      <td><strong>${x.Codice}</strong></td>
+      <td>${x.Cliente}</td>
+      <td>${x.Agente}</td>
+      <td>${x.Canale}</td>
+      <td class="center">${x.MeseRif}</td>
+      <td>${x.Stato}</td>
+      <td class="num" style="color:${col}"><strong>${fmtEur(x.ImportoStimato)}</strong></td>
+      <td style="font-size:0.75rem;color:var(--text-muted)">${x.Nota}</td>
+    </tr>`;
+  }
+  h += `</tbody></table>`;
+  document.getElementById('simDetailTableWrap').innerHTML = h;
+}
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  if (APP.diffs.length > 0) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.diffs), 'Novita_E_Variazioni');
+  }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.canali), 'Riepilogo_Canali');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.cicloSummary), 'Stato_Ciclo_Pagamento');
+  // Strip rawRow before exporting Dettaglio_Analisi
+  const cleanContracts = APP.contracts.map(({ rawRow, ...rest }) => rest);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cleanContracts), 'Dettaglio_Analisi');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.inviti), 'Analisi_Inviti_Fatturare');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.bilVerifica), 'Bilancio_per_Mese_Verifica');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.bilFirma), 'Bilancio_per_Mese_Firma');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.allMovements || []), 'Tutti_Movimenti_Prelievi');
+  if (APP.simItems && APP.simItems.length > 0) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(APP.simItems), 'Simulazione_Prossimo_Invito');
+  }
+  const tagDate = APP.estrazione ? APP.estrazione.updateDateISO : 'Aggiornata';
+  XLSX.writeFile(wb, `CONTROLLO_E_BILANCIO_UNION_${tagDate}.xlsx`);
+}
+
+async function resetMemory() {
+  if (!confirm("Vuoi cancellare tutta la memoria salvata in locale (estrazione, prelievi e archivio storico)?")) return;
+  await clearDB();
+  try { indexedDB.deleteDatabase('GEOMAD_Riconciliazione_DB'); } catch (e) {}
+  APP = { estrazione: null, prelieviByDoc: {}, prevSnapshot: null, archiveHistory: [], activeArchiveId: null, contracts: [], filtered: [], estFiltered: [], allMovements: [], filteredMovs: [], diffs: [], inviti: [], canali: [], cicloSummary: [], bilVerifica: [], bilFirma: [], page: 1, estPage: 1, movPage: 1, pageSize: 50, estPageSize: 50, estColFilters: {}, contrColFilters: {} };
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('infoStep1').textContent = '';
+  document.getElementById('infoStep2').textContent = '';
+  document.getElementById('lastSavedLabel').textContent = '';
+  updateWizardUI();
+  renderArchiveList();
+  renderEstrazioneFullPage();
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    if (localStorage.getItem('geomad_hide_top_eur') === '1') toggleTopEurPrivacy(true);
+  } catch (e) {}
+  // Check session auth
+  if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+  }
+
+  try {
+    let saved = await loadFromDB('geomad_app_state_v4');
+    if (!saved) saved = await loadFromDB('geomad_app_state_v3');
+    if (!saved) saved = await loadFromDB('geomad_app_state_v2');
+    if (saved) {
+      APP.archiveHistory = saved.archiveHistory || [];
+      APP.activeArchiveId = saved.activeArchiveId || null;
+      if (saved.estrazione) {
+        APP.estrazione = saved.estrazione;
+        APP.prelieviByDoc = saved.prelieviByDoc || {};
+        APP.prevSnapshot = saved.prevSnapshot || null;
+        if (saved.savedAt) {
+          document.getElementById('lastSavedLabel').textContent = `Ultimo salvataggio: ${saved.savedAt}`;
+        }
+        recomputeAll();
+      }
+    }
+  } catch (e) {
+    console.warn("Memoria locale non disponibile:", e);
+  }
+  renderArchiveList();
+});
+</script>
+</body>
+</html>
